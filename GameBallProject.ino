@@ -28,15 +28,15 @@ void loop() {
   delay(1000);
 
   if (Serial.available()) {
-        uint8_t buffer[64];
+    uint8_t buffer[64];
 
-        int length = Serial.readBytesUntil(
-            '\n',
-            buffer,
-            sizeof(buffer)
-        );
+    int length = Serial.readBytesUntil(
+      '\n',
+      buffer,
+      sizeof(buffer)
+    );
 
-        onReceive(buffer, length);
+    onReceive(buffer, length);
     }
 
     delay(3000);
