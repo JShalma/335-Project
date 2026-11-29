@@ -2,6 +2,7 @@
 #include "src/shared/Display/Display.h"
 #include "src/shared/State/LocalState.h"
 #include "src/shared/MessageHandler/MessageHandler.h"
+#include "src/shared/Button/Button.h"
 #include "src/shared/Settings.h"
 
 #define SHAKE_G 3.0     // accel magnitude (g) that counts as a shake
@@ -12,21 +13,28 @@ void setup() {
   localState.playerId = 2;
   localState.imuReady = beginIMU();
   localState.displayReady = beginDisplay();
+  pinMode(LED_BUILTIN, OUTPUT);
+  optionBtns.initializeButtons();
   Serial.println(localState.playerId);
 }
 
 const char* array[] = {"Question 1", "Question 2", "Question 3"};
 void loop() {
-
+  /* Code for LocalState round update test */
   localState.startNewRound(localState.getRoundId() + 1);
   int count = localState.getRoundId();
+
+  /* Code for shake detection test */
   bool shake = updateIMU(IMU_MS, SHAKE_G);
   if (shake) {
     Serial.println("SHAKE DETECTED!");
   }
+  
+  /* Code for display Test */
   displayQuestion(array[count%3]);
   delay(1000);
 
+  /* Code for MessageHandler Test */
   if (Serial.available()) {
     uint8_t buffer[64];
 
@@ -37,8 +45,17 @@ void loop() {
     );
 
     onReceive(buffer, length);
-    }
+  }
+  delay(3000);
 
-    delay(3000);
-
+  /* Code for Buttons Test */
+  optionBtns.update();
+  for(int i = 0; i < 3; i++){
+    if(optionBtns.isPressed(i)){
+      Serial.print("BUTTON ");
+      Serial.print(BUTTON_PINS[i]);
+      Serial.println(" is Pressed!!");
+    };
+  }
+  
 }
