@@ -3,6 +3,7 @@
 #include "src/shared/State/LocalState.h"
 #include "src/shared/MessageHandler/MessageHandler.h"
 #include "src/shared/Button/Button.h"
+#include "src/shared/Buzzer/Buzzer.h"
 #include "src/shared/Settings.h"
 
 #define SHAKE_G 3.0     // accel magnitude (g) that counts as a shake
@@ -57,5 +58,10 @@ void loop() {
       Serial.println(" is Pressed!!");
     };
   }
+
+  /* Code for Buzzer Test */
+  onBuzzer(256);
+  delay(2000);
+  offBuzzer();
   
 }
