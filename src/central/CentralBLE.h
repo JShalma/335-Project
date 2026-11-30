@@ -4,11 +4,14 @@
 #include <ArduinoBLE.h>
 #include <stdint.h>
 
-void centralBleSetup();
-void centralBleUpdate();
-bool centralBleConnected();
+class CentralBLE{
+  public:
+  void centralSetup();
+  void centralUpdate();
+  bool centralConnected();
 
-bool centralWriteChunk(const uint8_t* d, int n);
-void onReceive(const uint8_t* d, int n);
+  bool centralWriteChunk(const uint8_t* d, int n);
+  // void onReceive(const uint8_t* d, int n);
+};
 
 #endif

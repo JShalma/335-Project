@@ -3,28 +3,28 @@
 #include "../shared/Settings.h"
 
 BLEDevice peer;
-BLECharacteristic centralRxChar, centralTxChar;
+BLECharacteristic centerCommandCharacteristic, centralEventCharacteristic;
 bool linked = false;
 
-bool centralBleConnected() { 
+bool CentralBLE::centralConnected(){ 
   return linked; 
 }
 
-bool centralWriteChunk(const uint8_t* d, int n) { 
+bool CentralBLE::centralWriteChunk(const uint8_t *d, int n){ 
   if(!linked) return false;
-  return centralRxChar.writeValue(d, n, false); 
+  return centerCommandCharacteristic.writeValue(d, n, false); 
 }
 
-void centralBleSetup() { 
+void CentralBLE::centralSetup(){ 
   BLE.scanForUuid(U(1)); 
 }
 
-void centralBleUpdate() {
+void CentralBLE::centralUpdate(){
   BLE.poll();
 
   if (linked) {
     if (peer.connected()) {
-      if (centralTxChar.valueUpdated()) onReceive(centralTxChar.value(), centralTxChar.valueLength());
+      if (centralEventCharacteristic.valueUpdated()) onReceive(centralEventCharacteristic.value(), centralEventCharacteristic.valueLength());
       return;
     }
     linked = false;
@@ -41,9 +41,9 @@ void centralBleUpdate() {
 
   // Note: connect/discover block briefly (ArduinoBLE has no async version), but only once per connection
   if (p.connect() && p.discoverAttributes()) {
-    centralRxChar = p.characteristic(U(2));
-    centralTxChar = p.characteristic(U(3));
-    if (centralRxChar && centralTxChar && centralTxChar.subscribe()) {
+    centerCommandCharacteristic = p.characteristic(U(2));
+    centralEventCharacteristic = p.characteristic(U(3));
+    if (centerCommandCharacteristic && centralEventCharacteristic && centralEventCharacteristic.subscribe()) {
       peer = p;
       linked = true;
       digitalWrite(LED_BUILTIN, HIGH);

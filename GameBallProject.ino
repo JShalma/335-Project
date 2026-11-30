@@ -9,6 +9,12 @@
 #define SHAKE_G 3.0     // accel magnitude (g) that counts as a shake
 #define IMU_MS 50 
 
+#if !IS_CENTRAL // peripheral
+  #include "/src/peripheral/"
+
+#elif IS_CENTRAL // central
+  #include "/src/central/"
+
 void setup() {
   Serial.begin(9600);
   localState.playerId = 2;
@@ -18,6 +24,17 @@ void setup() {
   optionBtns.initializeButtons();
   Serial.println(localState.playerId);
 }
+
+bool bleSend(const uint8_t* d, size_t n) {
+ if (!bleConnected()) return false;
+ for (size_t i = 0; i < n; i += CHUNK) {
+   size_t c = (n - i < CHUNK) ? n - i : CHUNK;
+   if (!writeChunk(d + i, c)) return false;
+ }
+ return true;
+}
+bool bleSend(const char* s) { return bleSend((const uint8_t*)s, strlen(s)); }
+bool bleSend(const String& s) { return bleSend((const uint8_t*)s.c_str(), s.length()); }
 
 const char* array[] = {"Question 1", "Question 2", "Question 3"};
 void loop() {

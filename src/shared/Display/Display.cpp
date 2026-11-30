@@ -15,7 +15,7 @@ bool beginDisplay(){
 }
 
 void displayQuestion(const char* message){
-  oled.clearDisplay();
+    oled.clearDisplay();
 
     oled.setTextSize(1);
     oled.setTextColor(SSD1306_WHITE);
