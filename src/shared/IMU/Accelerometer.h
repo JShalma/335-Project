@@ -5,6 +5,6 @@
 
     bool beginIMU();
     void readAcceleration();
-    bool updateIMU(int interval, int shakeMagnitude);
+    bool isShakeDetected(int interval, int shakeMagnitude);
 
 #endif

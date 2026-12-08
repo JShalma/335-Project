@@ -11,7 +11,7 @@ bool beginIMU(){
   return true;
 }
 
-bool updateIMU(int interval, int shakeMagnitude){
+bool isShakeDetected(int interval, int shakeMagnitude){
   if ((millis() - last) < interval || !IMU.accelerationAvailable()) return false;
   last = millis();
 

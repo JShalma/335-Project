@@ -10,75 +10,110 @@
 #define IMU_MS 50 
 
 #if !IS_CENTRAL // peripheral
-  #include "/src/peripheral/"
+  #include "./src/peripheral/BLEPeripheral.h"
+  PeripheralBLE bleObj;
 
 #elif IS_CENTRAL // central
-  #include "/src/central/"
+  #include "./src/central/CentralBLE.h"
+  CentralBLE bleObj;
+
+#endif
 
 void setup() {
   Serial.begin(9600);
   localState.playerId = 2;
   localState.imuReady = beginIMU();
-  localState.displayReady = beginDisplay();
+  // localState.displayReady = beginDisplay();
   pinMode(LED_BUILTIN, OUTPUT);
-  optionBtns.initializeButtons();
+  // optionBtns.initializeButtons();
   Serial.println(localState.playerId);
+  bleObj.bleSetup();
 }
 
+// bool bleSend(const uint8_t* d, size_t n) {
+//  if (!bleConnected()) return false;
+//  for (size_t i = 0; i < n; i += CHUNK) {
+//    size_t c = (n - i < CHUNK) ? n - i : CHUNK;
+//    if (!writeChunk(d + i, c)) return false;
+//  }
+//  return true;
+// }
+// bool bleSend(const char* s) { return bleSend((const uint8_t*)s, strlen(s)); }
+// bool bleSend(const String& s) { return bleSend((const uint8_t*)s.c_str(), s.length()); }
+
+const char* array[] = {"Question 1", "Question 2", "Question 3"};
+
 bool bleSend(const uint8_t* d, size_t n) {
- if (!bleConnected()) return false;
+ if (!(bleObj.bleConnected())) return false;
  for (size_t i = 0; i < n; i += CHUNK) {
    size_t c = (n - i < CHUNK) ? n - i : CHUNK;
-   if (!writeChunk(d + i, c)) return false;
+   if (!(bleObj.bleWriteChunk(d + i, c))) return false;
  }
  return true;
 }
-bool bleSend(const char* s) { return bleSend((const uint8_t*)s, strlen(s)); }
-bool bleSend(const String& s) { return bleSend((const uint8_t*)s.c_str(), s.length()); }
 
-const char* array[] = {"Question 1", "Question 2", "Question 3"};
+bool bleSend(const char* s) { 
+    return bleSend((const uint8_t*)s, strlen(s)); 
+}
+
+bool bleSend(const String& s) { 
+    return bleSend((const uint8_t*)s.c_str(), s.length()); 
+}
+
 void loop() {
+
+  bleObj.bleUpdate();
+
+
   /* Code for LocalState round update test */
-  localState.startNewRound(localState.getRoundId() + 1);
-  int count = localState.getRoundId();
+  // localState.startNewRound(localState.getRoundId() + 1);
+  // int count = localState.getRoundId();
 
-  /* Code for shake detection test */
-  bool shake = updateIMU(IMU_MS, SHAKE_G);
-  if (shake) {
-    Serial.println("SHAKE DETECTED!");
-  }
+  // /* Code for shake detection test */
+  // bool shake = isShakeDetected(IMU_MS, SHAKE_G);
+  // if (shake) {
+  //   // Serial.println("SHAKE DETECTED!");
+  //  bleSend("shake\n");
+  //  digitalWrite(13, HIGH);
+  //  delay(300);
+  //  digitalWrite(13, LOW); 
+  // }
   
-  /* Code for display Test */
-  displayQuestion(array[count%3]);
-  delay(1000);
+  // /* Code for display Test */
+  // displayQuestion(array[count%3]);
+  // delay(1000);
 
-  /* Code for MessageHandler Test */
-  if (Serial.available()) {
-    uint8_t buffer[64];
+  // /* Code for MessageHandler Test */
+  // if (Serial.available()) {
+  //   uint8_t buffer[64];
 
-    int length = Serial.readBytesUntil(
-      '\n',
-      buffer,
-      sizeof(buffer)
-    );
+  //   int length = Serial.readBytesUntil(
+  //     '\n',
+  //     buffer,
+  //     sizeof(buffer)
+  //   );
 
-    onReceive(buffer, length);
-  }
-  delay(3000);
+  //   onReceive(buffer, length);
+  // }
+  // delay(3000);
 
-  /* Code for Buttons Test */
-  optionBtns.update();
-  for(int i = 0; i < 3; i++){
-    if(optionBtns.isPressed(i)){
-      Serial.print("BUTTON ");
-      Serial.print(BUTTON_PINS[i]);
-      Serial.println(" is Pressed!!");
-    };
-  }
+  // /* Code for Buttons Test */
+  // optionBtns.update();
+  // for(int i = 0; i < 3; i++){
+  //   if(optionBtns.isPressed(i)){
+  //     Serial.print("BUTTON ");
+  //     Serial.print(BUTTON_PINS[i]);
+  //     Serial.println(" is Pressed!!");
+  //   };
+  // }
 
-  /* Code for Buzzer Test */
-  onBuzzer(256);
-  delay(2000);
-  offBuzzer();
+  // /* Code for Buzzer Test */
+  // onBuzzer(256);
+  // delay(2000);
+  // offBuzzer();
+  // setup();
+  // #if IS_CENTRAL
+  
+  // bleObj.bleConnected();
   
 }

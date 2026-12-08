@@ -6,12 +6,13 @@
 
 class CentralBLE{
   public:
-  void centralSetup();
-  void centralUpdate();
-  bool centralConnected();
+  void bleSetup();
+  void bleUpdate();
+  bool bleConnected();
 
-  bool centralWriteChunk(const uint8_t* d, int n);
+  bool bleWriteChunk(const uint8_t* d, int n);
   // void onReceive(const uint8_t* d, int n);
 };
 
+extern CentralBLE bleObj;
 #endif

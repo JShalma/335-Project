@@ -8,7 +8,6 @@ BLECharacteristic commandCharacteristic(U(2), BLEWrite, CHUNK);
 BLECharacteristic eventCharacteristic(U(3), BLERead | BLENotify, CHUNK);
 
 
-static DeviceState* state = nullptr;
 
 void onCommandReceived(BLEDevice central, BLECharacteristic characteristic){
   // get command
@@ -23,32 +22,67 @@ void onCommandReceived(BLEDevice central, BLECharacteristic characteristic){
     Serial.println(); 
 }
 
-void PeripheralBLE::peripheralSetup(DeviceState& deviceState){
-  state = &deviceState;
-  BLE.begin();
+// void PeripheralBLE::bleSetup(){
+//   // const DeviceState* state = &deviceState;
+//   BLE.begin();
 
-  gameService.addCharacteristic(commandCharacteristic);
-  gameService.addCharacteristic(eventCharacteristic);
+//   gameService.addCharacteristic(commandCharacteristic);
+//   gameService.addCharacteristic(eventCharacteristic);
 
-  BLE.setAdvertisedService(gameService);
-  BLE.addService(gameService);
-  BLE.setEventHandler(BLEDisconnected, [](BLEDevice) { BLE.advertise(); });
-  commandCharacteristic.setEventHandler(BLEWritten, onCommandReceived);
-  // eventCharacteristic.writeValue(
-  //   // more complex stuff
-  // );
-  BLE.advertise();
+//   BLE.setAdvertisedService(gameService);
+//   BLE.addService(gameService);
+//   BLE.setEventHandler(BLEDisconnected, [](BLEDevice) { BLE.advertise(); });
+//   commandCharacteristic.setEventHandler(BLEWritten, onCommandReceived);
+//   // eventCharacteristic.writeValue(
+//   //   // more complex stuff
+//   // );
+//   BLE.advertise();
+// }
+
+void PeripheralBLE::bleSetup(){
+    Serial.println("Starting peripheral BLE...");
+
+    if (!BLE.begin()) {
+        Serial.println("Peripheral BLE initialization FAILED!");
+        while (1);
+    }
+
+    Serial.println("Peripheral BLE initialized!");
+
+    gameService.addCharacteristic(commandCharacteristic);
+    gameService.addCharacteristic(eventCharacteristic);
+
+    BLE.setAdvertisedService(gameService);
+    BLE.addService(gameService);
+
+    BLE.setEventHandler(BLEDisconnected, [](BLEDevice) {
+        Serial.println("Central disconnected!");
+        BLE.advertise();
+        Serial.println("Advertising again!");
+    });
+
+    
+
+    commandCharacteristic.setEventHandler(
+        BLEWritten,
+        onCommandReceived
+    );
+
+    BLE.advertise();
+
+    Serial.println("Peripheral advertising!");
 }
 
-void PeripheralBLE::peripheralUpdate(){
+void PeripheralBLE::bleUpdate(){
   BLE.poll();
 }
 
-bool PeripheralBLE::peripheralConnected(){
+bool PeripheralBLE::bleConnected(){
+  // Serial.println("Peripheral connected");
   return BLE.connected() && eventCharacteristic.subscribed();
 }
 
-bool PeripheralBLE::peripheralWriteChunk(const uint8_t* d, int n) { 
+bool PeripheralBLE::bleWriteChunk(const uint8_t* d, int n) { 
   return eventCharacteristic.writeValue(d, n); 
 }
 
