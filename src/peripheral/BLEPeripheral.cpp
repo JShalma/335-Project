@@ -19,6 +19,7 @@ BLECharacteristic eventCharacteristic(
     false
 );
 
+uint8_t PeripheralBLE::questionReceived = 0;
 
 void onCommandReceived(
     BLEDevice central,
@@ -27,12 +28,21 @@ void onCommandReceived(
     const uint8_t* data = characteristic.value();
     MessageType type = (MessageType)data[0]; 
     switch(type){
-        case MessageType::REVEAL_ANSWER:
+        case MessageType::REVEAL_ANSWER:{
             if (characteristic.valueLength() < 2) return;
             uint8_t answer = data[1];
             Serial.print("Received: Central's answer to question. Must reveal to the user: ");
             Serial.println(answer);
             break;
+        }
+        case MessageType::NEXT_QUESTION:{
+            if (characteristic.valueLength() < 2) return;
+            uint8_t answer = data[1];
+            Serial.print("Received: Central's chosen question. Question Id: ");
+            Serial.println(answer);
+            PeripheralBLE::questionReceived = answer;
+            break;
+        }
     }
     // Serial.print("Received: ");
 

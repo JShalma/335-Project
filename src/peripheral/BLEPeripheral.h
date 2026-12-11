@@ -10,7 +10,10 @@ public:
   void bleUpdate();
   bool bleConnected();
   bool bleWriteChunk(const uint8_t* d, int n);
+  static uint8_t questionReceived;
 };
+
+
 // void peripheralBleSetup();
 // void peripheralBleUpdate();
 // bool peripheralBleConnected();

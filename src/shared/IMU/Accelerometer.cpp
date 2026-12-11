@@ -1,5 +1,13 @@
 #include "Accelerometer.h"
-#include <Arduino_BMI270_BMM150.h>
+
+#include "../Settings.h"
+#if IS_CENTRAL
+	#include <Arduino_LSM9DS1.h>
+
+#elif !IS_CENTRAL
+  #include <Arduino_BMI270_BMM150.h>
+
+#endif
 
 static unsigned long last = 0;
 

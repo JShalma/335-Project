@@ -9,7 +9,8 @@ enum class MessageType : uint8_t{
     ANSWER_SUBMIT = 2,
     REVEAL_ANSWER = 3,
     REVEAL_ROUND_RESULT = 4,
-    NEXT_ROUND = 5
+    NEXT_ROUND = 5,
+    NEXT_QUESTION = 6
 };
 
 void onReceive(const uint8_t* data, int length);

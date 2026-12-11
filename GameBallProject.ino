@@ -52,37 +52,37 @@ bool bleSend(const String& s) {
 }
 
 static unsigned long timeLapse = 0;
+int questionId = 1;
 
 void loop() {
    bleObj.bleUpdate();
 
-  #if IS_CENTRAL
-    static bool sent = false;
+  // #if IS_CENTRAL
+  //   static bool sent = false;
 
-    if (bleObj.bleConnected() && !sent) {
-      uint8_t packet[] = {
-        (uint8_t)MessageType::REVEAL_ANSWER,
-        (uint8_t)1
-      };
+  //   if (bleObj.bleConnected() && !sent) {
+  //     uint8_t packet[] = {
+  //       (uint8_t)MessageType::REVEAL_ANSWER,
+  //       (uint8_t)1
+  //     };
 
-      if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
-          Serial.println("Central message sent!");
-          sent = true;
-      }
-    }
-  #endif
+  //     if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
+  //         Serial.println("Central message sent!");
+  //         sent = true;
+  //     }
+  //   }
+  // #endif
 
-  #if !IS_CENTRAL
+  static unsigned long lastShakeSent = 0;
 
-    static unsigned long lastShakeSent = 0;
+  bool shake = isShakeDetected(IMU_MS, SHAKE_G);
 
-    bool shake = isShakeDetected(IMU_MS, SHAKE_G);
+  if (shake && millis() - lastShakeSent >= 750) {
+    lastShakeSent = millis();
 
-    if (shake && millis() - lastShakeSent >= 750) {
-      lastShakeSent = millis();
+    Serial.println("SHAKE DETECTED!");
 
-      Serial.println("SHAKE DETECTED!");
-
+    #if !IS_CENTRAL
       uint8_t packet[] = {
         (uint8_t)MessageType::SHAKE
       };
@@ -92,24 +92,49 @@ void loop() {
       } else {
         Serial.println("Could not send shake message!");
       }
-      Question q = getQuestionFromJSON(5);
-      displayQuestion(q.option_a, q.option_b);
-    }
+      
+    #endif
 
-     if (millis() - timeLapse >= 60000) {
-      timeLapse = millis();
-      uint8_t packet[] = {
-        (uint8_t)MessageType::ANSWER_SUBMIT,
-        (uint8_t)0
-      };
-      if (bleSend(packet, sizeof(packet))) {
-        Serial.println("Answer Submitted!");
-      } else {
-        Serial.println("Could not send answer!");
+    #if IS_CENTRAL
+      // Serial.println("I'm central and i WAS shaken");
+      Question q = getQuestionFromJSON(questionId);
+
+      if (bleObj.bleConnected()) {
+        uint8_t packet[] = {
+          (uint8_t)MessageType::NEXT_QUESTION,
+          (uint8_t)questionId
+        };
+
+        if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
+            Serial.println("Central message sent!");
+            displayQuestion(q.option_a, q.option_b);
+            ++questionId;
+        }
       }
-     }
+    #endif
+  }
 
+  #if !IS_CENTRAL
+    if(bleObj.questionReceived != 0){
+      // Serial.println("I got into the question received for peripheral.");
+      Question q = getQuestionFromJSON(bleObj.questionReceived);
+      displayQuestion(q.option_a, q.option_b);
+      bleObj.questionReceived = 0;
+    }
   #endif
+
+    // if (millis() - timeLapse >= 60000) {
+    // timeLapse = millis();
+    // uint8_t packet[] = {
+    //   (uint8_t)MessageType::ANSWER_SUBMIT,
+    //   (uint8_t)0
+    // };
+    // if (bleSend(packet, sizeof(packet))) {
+    //   Serial.println("Answer Submitted!");
+    // } else {
+    //   Serial.println("Could not send answer!");
+    // }
+    // }
 
   /* Code for LocalState round update test */
   // localState.startNewRound(localState.getRoundId() + 1);
@@ -135,6 +160,4 @@ void loop() {
   // onBuzzer(256);
   // delay(2000);
   // offBuzzer();
-  
-  
 }

@@ -2,8 +2,8 @@
 #include "../Settings.h"
 
 void onReceive(const uint8_t* data, int length) {
-
     MessageType type = (MessageType)data[0];
+
     switch(type){
         case MessageType::SHAKE:
             Serial.println("Received: Peripheral Shook!");
