@@ -4,6 +4,7 @@
 #include "src/shared/MessageHandler/MessageHandler.h"
 #include "src/shared/Button/Button.h"
 #include "src/shared/Buzzer/Buzzer.h"
+#include "src/shared/Question/Question.h"
 #include "src/shared/Settings.h"
 
 #define SHAKE_G 3.0     // accel magnitude (g) that counts as a shake
@@ -29,21 +30,9 @@ void setup() {
   // optionBtns.initializeButtons();
   // Serial.println(localState.playerId);
   bleObj.bleSetup();
-    displayQuestion(array[0]);
+  displayQuestion(array[0]);
 
 }
-
-// bool bleSend(const uint8_t* d, size_t n) {
-//  if (!bleConnected()) return false;
-//  for (size_t i = 0; i < n; i += CHUNK) {
-//    size_t c = (n - i < CHUNK) ? n - i : CHUNK;
-//    if (!writeChunk(d + i, c)) return false;
-//  }
-//  return true;
-// }
-// bool bleSend(const char* s) { return bleSend((const uint8_t*)s, strlen(s)); }
-// bool bleSend(const String& s) { return bleSend((const uint8_t*)s.c_str(), s.length()); }
-
 
 bool bleSend(const uint8_t* d, size_t n) {
  if (!(bleObj.bleConnected())) return false;
@@ -103,9 +92,10 @@ void loop() {
       } else {
         Serial.println("Could not send shake message!");
       }
+      getQuestionFromJSON();
     }
 
-     if (millis() - timeLapse >= 10000) {
+     if (millis() - timeLapse >= 60000) {
       timeLapse = millis();
       uint8_t packet[] = {
         (uint8_t)MessageType::ANSWER_SUBMIT,
@@ -120,46 +110,15 @@ void loop() {
 
   #endif
 
-
-
-  // digitalWrite(13, HIGH);
-  // onBuzzer(5000);
-
-
   /* Code for LocalState round update test */
   // localState.startNewRound(localState.getRoundId() + 1);
   // int count = localState.getRoundId();
 
-  /* Code for shake detection test */
-  // bool shake = isShakeDetected(IMU_MS, SHAKE_G);
-  // if (shake) {
-  //   Serial.println("SHAKE DETECTED!");
-  // //  bleSend("shake\n");
   
-  // //  digitalWrite(13, HIGH);
-  //  delay(300);
-  // //  digitalWrite(13, LOW); 
-  // }
-  
-    // displayQuestion(array[0]);
-    // delay(1000);
   // /* Code for display Test */
   // displayQuestion(array[count%3]);
   // delay(1000);
 
-  // /* Code for MessageHandler Test */
-  // if (Serial.available()) {
-  //   uint8_t buffer[64];
-
-  //   int length = Serial.readBytesUntil(
-  //     '\n',
-  //     buffer,
-  //     sizeof(buffer)
-  //   );
-
-  //   onReceive(buffer, length);
-  // }
-  // delay(3000);
 
   // /* Code for Buttons Test */
   // optionBtns.update();
@@ -175,9 +134,6 @@ void loop() {
   // onBuzzer(256);
   // delay(2000);
   // offBuzzer();
-  // setup();
-  // #if IS_CENTRAL
   
-  // bleObj.bleConnected();
   
 }
