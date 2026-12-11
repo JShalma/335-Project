@@ -10,23 +10,23 @@ public:
   bool imuReady = false;
   bool bleConnected = false;
   
-  void recordAnswer(const char* answer);
+  // void recordAnswer(const char* answer);
   void setShake(bool isShaken, unsigned long timestamp);
-  void startNewRound(int newRoundId);
+  // void startNewRound(int newRoundId);
 
   bool isShakeDetected() const { return shakeDetected; }
   unsigned long getLastShakeTime() const { return lastShakeTime; }
   int getRoundId() const { return roundId; }
-  bool hasSubmittedAnswer() const { return answerSubmitted; }
-  const char* getCurrentAnswer() const { return currentAnswer; }
+  // bool hasSubmittedAnswer() const { return answerSubmitted; }
+  // const char* getCurrentAnswer() const { return currentAnswer; }
 
 private:
   bool shakeDetected = false;
   unsigned long lastShakeTime = 0;
 
   int roundId = 0;
-  bool answerSubmitted = false;
-  char currentAnswer[64] = "";
+  // bool answerSubmitted = false;
+  // char currentAnswer[64] = "";
 };
 
 extern DeviceState localState;

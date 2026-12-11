@@ -23,13 +23,14 @@
 // const char* array[] = {"Question 1", "Question 2", "Question 3"};
 void setup() {
   Serial.begin(115200);
-  // localState.playerId = 2;
+  localState.playerId = 1;
   localState.imuReady = beginIMU();
   localState.displayReady = beginDisplay();
   pinMode(LED_BUILTIN, OUTPUT);
   // optionBtns.initializeButtons();
   // Serial.println(localState.playerId);
   bleObj.bleSetup();
+  // localState.bleConnected = bleObj.bleConnected();
   // displayQuestion(array[0]);
 
 }
@@ -79,6 +80,7 @@ void loop() {
 
   if (shake && millis() - lastShakeSent >= 750) {
     lastShakeSent = millis();
+    localState.setShake(shake, lastShakeSent);
 
     Serial.println("SHAKE DETECTED!");
 
@@ -95,8 +97,11 @@ void loop() {
       
     #endif
 
-    #if IS_CENTRAL
-      // Serial.println("I'm central and i WAS shaken");
+  }
+  #if IS_CENTRAL
+    unsigned long diff = (localState.getLastShakeTime() > peripheralShakenTimeStamp) ? (localState.getLastShakeTime() - peripheralShakenTimeStamp) : (peripheralShakenTimeStamp - localState.getLastShakeTime());
+    if(diff < 1000){
+      Serial.println("The peripheral was shaken 2.0 so I'm going to send the question to it: ");
       Question q = getQuestionFromJSON(questionId);
 
       if (bleObj.bleConnected()) {
@@ -109,14 +114,21 @@ void loop() {
             Serial.println("Central message sent!");
             displayQuestion(q.option_a, q.option_b);
             ++questionId;
+            // peripheralShake = false;
         }
       }
+
+    }
     #endif
-  }
+
+  // #if IS_CENTRAL
+  //   if(peripheralShake){
+
+  //   }
+  // #endif
 
   #if !IS_CENTRAL
     if(bleObj.questionReceived != 0){
-      // Serial.println("I got into the question received for peripheral.");
       Question q = getQuestionFromJSON(bleObj.questionReceived);
       displayQuestion(q.option_a, q.option_b);
       bleObj.questionReceived = 0;

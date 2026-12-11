@@ -1,12 +1,17 @@
 #include "MessageHandler.h"
 #include "../Settings.h"
 
+// peripheralShake = false;
+
 void onReceive(const uint8_t* data, int length) {
     MessageType type = (MessageType)data[0];
 
     switch(type){
         case MessageType::SHAKE:
             Serial.println("Received: Peripheral Shook!");
+            // peripheralShake = true;
+            peripheralShakenTimeStamp = millis();
+
             break;
         case MessageType::ANSWER_SUBMIT: {
             if(length < 2) return;
