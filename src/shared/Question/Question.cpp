@@ -20,10 +20,10 @@ Question getQuestionFromJSON(int id){
 
   JsonObject entry = doc[key];
   // const char* fullQuestion = entry["full_question"] | "Missing question";
-  const char* optionA      = entry["option_a"]      | "Missing A";
-  const char* optionB      = entry["option_b"]      | "Missing B";
+  std::string optionA     = entry["option_a"]      | "Missing A";
+  std::string optionB     = entry["option_b"]      | "Missing B";
 
-  Serial.print("A: "); Serial.println(optionA);
-  Serial.print("B: "); Serial.println(optionB);
+  Serial.print("A: "); Serial.println(optionA.c_str());
+  Serial.print("B: "); Serial.println(optionB.c_str());
   return {id, optionA, optionB};
 }

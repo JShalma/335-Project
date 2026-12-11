@@ -3,7 +3,6 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
-#include <string>
   
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 
@@ -16,7 +15,8 @@ bool beginDisplay(){
   return true;
 }
 
-void displayQuestion(const char* optionA, const char* optionB){
+// void displayQuestion(const char* optionA, const char* optionB){
+void displayQuestion(const std::string& optionA, const std::string& optionB){
     std::string message = "Would you rather " + std::string(optionA) + " or " + optionB + "?";
     std::string option_a = "A) " + std::string(optionA);
     std::string option_b = "B) " + std::string(optionB);
@@ -24,6 +24,7 @@ void displayQuestion(const char* optionA, const char* optionB){
     oled.clearDisplay();
 
     oled.setTextSize(1);
+    oled.setTextWrap(true);
     oled.setTextColor(SSD1306_WHITE);
     oled.setCursor(0, 0);
 

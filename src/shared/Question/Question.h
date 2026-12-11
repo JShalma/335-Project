@@ -1,11 +1,11 @@
 #ifndef QUESTION_H
 #define QUESTION_H
-// #include <string>
+#include <string>
 
 struct Question {
   int id;
-  const char* option_a;
-  const char* option_b;
+  std::string option_a;
+  std::string option_b;
 };
 
 Question getQuestionFromJSON(int id);
