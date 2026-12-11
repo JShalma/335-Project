@@ -2,9 +2,7 @@
 #include <ArduinoJson.h>
 #include "data.h"
 
-void getQuestionFromJSON(){
-  Serial.println("I got here.");
-  int id = 5;
+Question getQuestionFromJSON(int id){
   char key[12];
   itoa(id, key, 10);
 
@@ -17,7 +15,7 @@ void getQuestionFromJSON(){
   if (error) {
     Serial.print("Parse failed: ");
     Serial.println(error.c_str());
-    return;
+    // return {5, ""};
   }
 
   JsonObject entry = doc[key];
@@ -27,5 +25,5 @@ void getQuestionFromJSON(){
 
   Serial.print("A: "); Serial.println(optionA);
   Serial.print("B: "); Serial.println(optionB);
-
+  return {id, optionA, optionB};
 }

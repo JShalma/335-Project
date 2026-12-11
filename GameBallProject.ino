@@ -20,7 +20,7 @@
 
 #endif
 
-const char* array[] = {"Question 1", "Question 2", "Question 3"};
+// const char* array[] = {"Question 1", "Question 2", "Question 3"};
 void setup() {
   Serial.begin(115200);
   // localState.playerId = 2;
@@ -30,7 +30,7 @@ void setup() {
   // optionBtns.initializeButtons();
   // Serial.println(localState.playerId);
   bleObj.bleSetup();
-  displayQuestion(array[0]);
+  // displayQuestion(array[0]);
 
 }
 
@@ -92,7 +92,8 @@ void loop() {
       } else {
         Serial.println("Could not send shake message!");
       }
-      getQuestionFromJSON();
+      Question q = getQuestionFromJSON(5);
+      displayQuestion(q.option_a, q.option_b);
     }
 
      if (millis() - timeLapse >= 60000) {

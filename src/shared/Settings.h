@@ -6,7 +6,7 @@
 
 // #define LED_BUILTIN 2
 
-#define IS_CENTRAL 0 // 0 = false, 1 = true
+#define IS_CENTRAL 1 // 0 = false, 1 = true
 
 enum ButtonType {
   BUTTON_UP,
