@@ -4,6 +4,14 @@
 #include <stdint.h>
 #include <arduino.h>
 
+enum class MessageType : uint8_t{
+    SHAKE = 1,
+    ANSWER_SUBMIT = 2,
+    REVEAL_ANSWER = 3,
+    REVEAL_ROUND_RESULT = 4,
+    NEXT_ROUND = 5
+};
+
 void onReceive(const uint8_t* data, int length);
 
 #endif

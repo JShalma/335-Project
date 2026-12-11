@@ -62,8 +62,26 @@ bool bleSend(const String& s) {
     return bleSend((const uint8_t*)s.c_str(), s.length()); 
 }
 
+static unsigned long timeLapse = 0;
+
 void loop() {
    bleObj.bleUpdate();
+
+  #if IS_CENTRAL
+    static bool sent = false;
+
+    if (bleObj.bleConnected() && !sent) {
+      uint8_t packet[] = {
+        (uint8_t)MessageType::REVEAL_ANSWER,
+        (uint8_t)1
+      };
+
+      if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
+          Serial.println("Central message sent!");
+          sent = true;
+      }
+    }
+  #endif
 
   #if !IS_CENTRAL
 
@@ -76,14 +94,33 @@ void loop() {
 
       Serial.println("SHAKE DETECTED!");
 
-      if (bleSend("SHAKE")) {
+      uint8_t packet[] = {
+        (uint8_t)MessageType::SHAKE
+      };
+
+      if (bleSend(packet, sizeof(packet))) {
         Serial.println("Shake message sent!");
       } else {
         Serial.println("Could not send shake message!");
       }
     }
 
+     if (millis() - timeLapse >= 10000) {
+      timeLapse = millis();
+      uint8_t packet[] = {
+        (uint8_t)MessageType::ANSWER_SUBMIT,
+        (uint8_t)0
+      };
+      if (bleSend(packet, sizeof(packet))) {
+        Serial.println("Answer Submitted!");
+      } else {
+        Serial.println("Could not send answer!");
+      }
+     }
+
   #endif
+
+
 
   // digitalWrite(13, HIGH);
   // onBuzzer(5000);

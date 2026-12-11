@@ -25,14 +25,22 @@ void onCommandReceived(
     BLECharacteristic characteristic
 ) {
     const uint8_t* data = characteristic.value();
-
-    Serial.print("Received: ");
-
-    for (int i = 0; i < characteristic.valueLength(); i++) {
-        Serial.print((char)data[i]);
+    MessageType type = (MessageType)data[0]; 
+    switch(type){
+        case MessageType::REVEAL_ANSWER:
+            if (characteristic.valueLength() < 2) return;
+            uint8_t answer = data[1];
+            Serial.print("Received: Central's answer to question. Must reveal to the user: ");
+            Serial.println(answer);
+            break;
     }
+    // Serial.print("Received: ");
 
-    Serial.println();
+    // for (int i = 0; i < characteristic.valueLength(); i++) {
+    //     Serial.print((char)data[i]);
+    // }
+
+    // Serial.println();
 }
 
 
