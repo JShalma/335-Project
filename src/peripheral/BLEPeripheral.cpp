@@ -1,45 +1,43 @@
+
 #include "BLEPeripheral.h"
 #include "../shared/Settings.h"
 #include "../shared/MessageHandler/MessageHandler.h"
 
 BLEService gameService(U(1));
 
-BLECharacteristic commandCharacteristic(U(2), BLEWrite, CHUNK);
-BLECharacteristic eventCharacteristic(U(3), BLERead | BLENotify, CHUNK);
+BLECharacteristic commandCharacteristic(
+    U(2),
+    BLEWrite,
+    CHUNK,
+    false
+);
+
+BLECharacteristic eventCharacteristic(
+    U(3),
+    BLERead | BLENotify,
+    CHUNK,
+    false
+);
 
 
+void onCommandReceived(
+    BLEDevice central,
+    BLECharacteristic characteristic
+) {
+    const uint8_t* data = characteristic.value();
 
-void onCommandReceived(BLEDevice central, BLECharacteristic characteristic){
-  // get command
-  // get supplementary values
-  const uint8_t* data = characteristic.value();
     Serial.print("Received: ");
 
     for (int i = 0; i < characteristic.valueLength(); i++) {
         Serial.print((char)data[i]);
     }
 
-    Serial.println(); 
+    Serial.println();
 }
 
-// void PeripheralBLE::bleSetup(){
-//   // const DeviceState* state = &deviceState;
-//   BLE.begin();
 
-//   gameService.addCharacteristic(commandCharacteristic);
-//   gameService.addCharacteristic(eventCharacteristic);
+void PeripheralBLE::bleSetup() {
 
-//   BLE.setAdvertisedService(gameService);
-//   BLE.addService(gameService);
-//   BLE.setEventHandler(BLEDisconnected, [](BLEDevice) { BLE.advertise(); });
-//   commandCharacteristic.setEventHandler(BLEWritten, onCommandReceived);
-//   // eventCharacteristic.writeValue(
-//   //   // more complex stuff
-//   // );
-//   BLE.advertise();
-// }
-
-void PeripheralBLE::bleSetup(){
     Serial.println("Starting peripheral BLE...");
 
     if (!BLE.begin()) {
@@ -47,68 +45,63 @@ void PeripheralBLE::bleSetup(){
         while (1);
     }
 
+    // BLE.debug(Serial);
+
     Serial.println("Peripheral BLE initialized!");
 
+
+    // Register characteristics
     gameService.addCharacteristic(commandCharacteristic);
     gameService.addCharacteristic(eventCharacteristic);
 
     BLE.setAdvertisedService(gameService);
     BLE.addService(gameService);
 
-    BLE.setEventHandler(BLEDisconnected, [](BLEDevice) {
+
+    // Connection event
+    BLE.setEventHandler(BLEConnected, [](BLEDevice central) {
+        Serial.println("CENTRAL CONNECTED!");
+    });
+
+
+    // Disconnection event
+    BLE.setEventHandler(BLEDisconnected, [](BLEDevice central) {
         Serial.println("Central disconnected!");
+
         BLE.advertise();
+
         Serial.println("Advertising again!");
     });
 
-    
 
+    // Handle incoming commands
     commandCharacteristic.setEventHandler(
         BLEWritten,
         onCommandReceived
     );
+
 
     BLE.advertise();
 
     Serial.println("Peripheral advertising!");
 }
 
-void PeripheralBLE::bleUpdate(){
-  BLE.poll();
+
+void PeripheralBLE::bleUpdate() {
+    BLE.poll();
 }
 
-bool PeripheralBLE::bleConnected(){
-  // Serial.println("Peripheral connected");
-  return BLE.connected() && eventCharacteristic.subscribed();
+
+bool PeripheralBLE::bleConnected() {
+    return BLE.connected() && eventCharacteristic.subscribed();
 }
 
-bool PeripheralBLE::bleWriteChunk(const uint8_t* d, int n) { 
-  return eventCharacteristic.writeValue(d, n); 
+
+bool PeripheralBLE::bleWriteChunk(const uint8_t* d, int n) {
+
+    if (!eventCharacteristic.subscribed()) {
+        return false;
+    }
+
+    return eventCharacteristic.writeValue(d, n);
 }
-
-// BLEService peripheralSvc(U(1));
-// BLECharacteristic peripheralRxChar(U(2), BLEWrite | BLEWriteWithoutResponse, CHUNK);
-// BLECharacteristic peripheralTxChar(U(3), BLENotify, CHUNK);
-
-// bool peripheralBleConnected() { 
-//   return BLE.connected() && peripheralTxChar.subscribed(); 
-// }
-// bool peripheralWriteChunk(const uint8_t* d, int n) { 
-//   return peripheralTxChar.writeValue(d, n); 
-// }
-
-// void peripheralBleSetup() {
-//   BLE.setLocalName("NanoBridge");
-//   BLE.setAdvertisedService(peripheralSvc);
-//   peripheralSvc.addCharacteristic(peripheralRxChar);
-//   peripheralSvc.addCharacteristic(peripheralTxChar);
-//   BLE.addService(peripheralSvc);
-//   peripheralRxChar.setEventHandler(BLEWritten, [](BLEDevice, BLECharacteristic c) { onReceive(c.value(), c.valueLength()); });
-//   BLE.setEventHandler(BLEDisconnected, [](BLEDevice) { BLE.advertise(); });
-//   BLE.advertise();
-// }
-
-// void peripheralBleUpdate() {
-//   BLE.poll();
-//   digitalWrite(LED_BUILTIN, BLE.connected());
-// }

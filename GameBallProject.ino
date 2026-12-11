@@ -19,15 +19,18 @@
 
 #endif
 
+const char* array[] = {"Question 1", "Question 2", "Question 3"};
 void setup() {
-  Serial.begin(9600);
-  localState.playerId = 2;
+  Serial.begin(115200);
+  // localState.playerId = 2;
   localState.imuReady = beginIMU();
-  // localState.displayReady = beginDisplay();
+  localState.displayReady = beginDisplay();
   pinMode(LED_BUILTIN, OUTPUT);
   // optionBtns.initializeButtons();
-  Serial.println(localState.playerId);
+  // Serial.println(localState.playerId);
   bleObj.bleSetup();
+    displayQuestion(array[0]);
+
 }
 
 // bool bleSend(const uint8_t* d, size_t n) {
@@ -41,7 +44,6 @@ void setup() {
 // bool bleSend(const char* s) { return bleSend((const uint8_t*)s, strlen(s)); }
 // bool bleSend(const String& s) { return bleSend((const uint8_t*)s.c_str(), s.length()); }
 
-const char* array[] = {"Question 1", "Question 2", "Question 3"};
 
 bool bleSend(const uint8_t* d, size_t n) {
  if (!(bleObj.bleConnected())) return false;
@@ -61,24 +63,49 @@ bool bleSend(const String& s) {
 }
 
 void loop() {
+   bleObj.bleUpdate();
 
-  bleObj.bleUpdate();
+  #if !IS_CENTRAL
+
+    static unsigned long lastShakeSent = 0;
+
+    bool shake = isShakeDetected(IMU_MS, SHAKE_G);
+
+    if (shake && millis() - lastShakeSent >= 750) {
+      lastShakeSent = millis();
+
+      Serial.println("SHAKE DETECTED!");
+
+      if (bleSend("SHAKE")) {
+        Serial.println("Shake message sent!");
+      } else {
+        Serial.println("Could not send shake message!");
+      }
+    }
+
+  #endif
+
+  // digitalWrite(13, HIGH);
+  // onBuzzer(5000);
 
 
   /* Code for LocalState round update test */
   // localState.startNewRound(localState.getRoundId() + 1);
   // int count = localState.getRoundId();
 
-  // /* Code for shake detection test */
+  /* Code for shake detection test */
   // bool shake = isShakeDetected(IMU_MS, SHAKE_G);
   // if (shake) {
-  //   // Serial.println("SHAKE DETECTED!");
-  //  bleSend("shake\n");
-  //  digitalWrite(13, HIGH);
+  //   Serial.println("SHAKE DETECTED!");
+  // //  bleSend("shake\n");
+  
+  // //  digitalWrite(13, HIGH);
   //  delay(300);
-  //  digitalWrite(13, LOW); 
+  // //  digitalWrite(13, LOW); 
   // }
   
+    // displayQuestion(array[0]);
+    // delay(1000);
   // /* Code for display Test */
   // displayQuestion(array[count%3]);
   // delay(1000);
