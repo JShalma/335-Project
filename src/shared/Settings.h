@@ -8,11 +8,22 @@
 
 #define IS_CENTRAL 1 // 0 = false, 1 = true
 
+#include <stdint.h>
+
 enum ButtonType {
   BUTTON_UP,
   BUTTON_DOWN,
   BUTTON_LEFT,
   BUTTON_RIGHT
+};
+
+enum class MessageType: uint8_t{
+    SHAKE = 1,
+    ANSWER_SUBMIT = 2,
+    REVEAL_ANSWER = 3,
+    REVEAL_ROUND_RESULT = 4,
+    NEXT_ROUND = 5,
+    NEXT_QUESTION = 6
 };
 
 const int BUTTON_PINS[3] = { 32, 4, 33 };

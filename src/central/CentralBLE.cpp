@@ -1,6 +1,4 @@
-
 #include "CentralBLE.h"
-#include "../shared/MessageHandler/MessageHandler.h"
 #include "../shared/Settings.h"
 
 BLEDevice peer;
@@ -9,6 +7,29 @@ BLECharacteristic centerCommandCharacteristic;
 BLECharacteristic centralEventCharacteristic;
 
 bool linked = false;
+
+void CentralBLE::onReceive(const uint8_t* data, int length) {
+    MessageType type = (MessageType)data[0];
+    switch(type){
+        case MessageType::SHAKE:
+            Serial.println("Received: Peripheral Shook!");
+            peripheralShaken = true;
+            peripheralShakenTimeStamp = millis();
+            break;
+        case MessageType::ANSWER_SUBMIT: {
+            if(length < 2) return;
+            uint8_t answer = data[1];
+            Serial.println("Received: Peripheral's answer to question");
+            Serial.println(answer);
+            break;
+        }
+        default:
+            Serial.println("Unknown message type!");
+            break;
+    }
+    Serial.println();
+}
+
 
 bool CentralBLE::bleConnected() {
   return linked;

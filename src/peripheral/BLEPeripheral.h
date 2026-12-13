@@ -13,13 +13,6 @@ public:
   static uint8_t questionReceived;
 };
 
-
-// void peripheralBleSetup();
-// void peripheralBleUpdate();
-// bool peripheralBleConnected();
-
-// void onReceive(const uint8_t* d, int n);
 extern PeripheralBLE bleObj; 
-
 
 #endif

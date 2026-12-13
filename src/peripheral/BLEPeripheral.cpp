@@ -1,7 +1,5 @@
-
 #include "BLEPeripheral.h"
 #include "../shared/Settings.h"
-#include "../shared/MessageHandler/MessageHandler.h"
 
 BLEService gameService(U(1));
 
@@ -44,29 +42,16 @@ void onCommandReceived(
             break;
         }
     }
-    // Serial.print("Received: ");
-
-    // for (int i = 0; i < characteristic.valueLength(); i++) {
-    //     Serial.print((char)data[i]);
-    // }
-
-    // Serial.println();
 }
 
-
 void PeripheralBLE::bleSetup() {
-
     Serial.println("Starting peripheral BLE...");
-
     if (!BLE.begin()) {
         Serial.println("Peripheral BLE initialization FAILED!");
         while (1);
     }
 
-    // BLE.debug(Serial);
-
     Serial.println("Peripheral BLE initialized!");
-
 
     // Register characteristics
     gameService.addCharacteristic(commandCharacteristic);
@@ -75,22 +60,17 @@ void PeripheralBLE::bleSetup() {
     BLE.setAdvertisedService(gameService);
     BLE.addService(gameService);
 
-
     // Connection event
     BLE.setEventHandler(BLEConnected, [](BLEDevice central) {
         Serial.println("CENTRAL CONNECTED!");
     });
 
-
     // Disconnection event
     BLE.setEventHandler(BLEDisconnected, [](BLEDevice central) {
         Serial.println("Central disconnected!");
-
         BLE.advertise();
-
         Serial.println("Advertising again!");
     });
-
 
     // Handle incoming commands
     commandCharacteristic.setEventHandler(
@@ -98,28 +78,21 @@ void PeripheralBLE::bleSetup() {
         onCommandReceived
     );
 
-
     BLE.advertise();
-
     Serial.println("Peripheral advertising!");
 }
-
 
 void PeripheralBLE::bleUpdate() {
     BLE.poll();
 }
 
-
 bool PeripheralBLE::bleConnected() {
     return BLE.connected() && eventCharacteristic.subscribed();
 }
 
-
 bool PeripheralBLE::bleWriteChunk(const uint8_t* d, int n) {
-
     if (!eventCharacteristic.subscribed()) {
         return false;
     }
-
     return eventCharacteristic.writeValue(d, n);
 }
