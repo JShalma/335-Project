@@ -30,4 +30,6 @@ const int BUTTON_PINS[3] = { 32, 4, 33 };
 
 const int BUZZER_PIN = 13;
 
+const int QUESTIONS_PER_ROUND = 3;
+
 #endif

@@ -16,7 +16,9 @@
 
 #elif IS_CENTRAL // central
   #include "./src/central/CentralBLE.h"
+  #include "./src/central/Game.h"
   CentralBLE bleObj;
+  Game GameState; 
 
 #endif
 
@@ -122,21 +124,29 @@ void loop() {
       if(diff <= SYNC_WINDOW){
         Serial.print("Synchronized shake! Difference: ");
         Serial.println(diff);
-        Question q = getQuestionFromJSON(questionId);
+        if(GameState.numberQuestionsAsked < QUESTIONS_PER_ROUND){
+          Question q = getQuestionFromJSON(questionId);
 
-        if (bleObj.bleConnected()) {
-          uint8_t packet[] = {
-            (uint8_t)MessageType::NEXT_QUESTION,
-            (uint8_t)questionId
-          };
+          if (bleObj.bleConnected()) {
+            uint8_t packet[] = {
+              (uint8_t)MessageType::NEXT_QUESTION,
+              (uint8_t)questionId
+            };
 
-          if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
-              Serial.println("Central message sent!");
-              displayQuestion(q.option_a, q.option_b);
-              ++questionId;
-              localState.setShake(false, millis());
-              bleObj.peripheralShaken = false;
+            if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
+                Serial.println("Central message sent!");
+                displayQuestion(q.option_a, q.option_b);
+                ++questionId;
+                GameState.numberQuestionsAsked += 1;
+                localState.setShake(false, millis());
+                bleObj.peripheralShaken = false;
+            }
           }
+        }
+        else if(GameState.numberQuestionsAsked >= QUESTIONS_PER_ROUND){
+          Serial.println("The round is over");
+          localState.setShake(false, millis());
+          bleObj.peripheralShaken = false;
         }
       }
       else if (diff > SYNC_WINDOW) {
