@@ -127,7 +127,17 @@ void loop() {
         // }
       }
       else{
-        
+        bool sent = sendPacket({
+          (uint8_t)MessageType::REVEAL_ROUND_RESULT
+
+        },
+        []() {
+          Serial.println("Central message sent!");
+        }
+        );
+        if(sent){
+          displayMessage("The Round is Over");
+        }
       }
     }
     // if(localState.isShakeDetected() && bleObj.peripheralShaken){
