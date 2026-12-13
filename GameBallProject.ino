@@ -23,13 +23,27 @@
 // const char* array[] = {"Question 1", "Question 2", "Question 3"};
 void setup() {
   Serial.begin(115200);
+  delay(2000);
+
+  Serial.println("Starting setup...");
   localState.playerId = 1;
+    Serial.println("Player ID initialized");
+
   localState.imuReady = beginIMU();
+    Serial.println("IMU initialized");
+
   localState.displayReady = beginDisplay();
+    Serial.println("Display initialized");
+
   pinMode(LED_BUILTIN, OUTPUT);
   // optionBtns.initializeButtons();
   // Serial.println(localState.playerId);
+    Serial.println("Starting BLE...");
+
   bleObj.bleSetup();
+  Serial.println("BLE setup finished!");
+
+  Serial.println("Setup complete!");
   // localState.bleConnected = bleObj.bleConnected();
   // displayQuestion(array[0]);
 
@@ -99,26 +113,63 @@ void loop() {
 
   }
   #if IS_CENTRAL
-    unsigned long diff = (localState.getLastShakeTime() > peripheralShakenTimeStamp) ? (localState.getLastShakeTime() - peripheralShakenTimeStamp) : (peripheralShakenTimeStamp - localState.getLastShakeTime());
-    if(diff < 1000){
-      Serial.println("The peripheral was shaken 2.0 so I'm going to send the question to it: ");
-      Question q = getQuestionFromJSON(questionId);
 
-      if (bleObj.bleConnected()) {
-        uint8_t packet[] = {
-          (uint8_t)MessageType::NEXT_QUESTION,
-          (uint8_t)questionId
-        };
+    const unsigned long SYNC_WINDOW = 1000;
+    static unsigned long lastDebug = 0;
 
-        if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
-            Serial.println("Central message sent!");
-            displayQuestion(q.option_a, q.option_b);
-            ++questionId;
-            // peripheralShake = false;
+    if (millis() - lastDebug >= 500) {
+        lastDebug = millis();
+
+        Serial.print("Central shake: ");
+        Serial.print(localState.isShakeDetected());
+
+        Serial.print(" | Peripheral shake: ");
+        Serial.print(peripheralShaken);
+
+        Serial.print(" | Central timestamp: ");
+        Serial.print(localState.getLastShakeTime());
+
+        Serial.print(" | Peripheral timestamp: ");
+        Serial.println(peripheralShakenTimeStamp);
+    }
+    // unsigned long diff = (localState.getLastShakeTime() > peripheralShakenTimeStamp) ? (localState.getLastShakeTime() - peripheralShakenTimeStamp) : (peripheralShakenTimeStamp - localState.getLastShakeTime());
+    if(localState.isShakeDetected() && peripheralShaken){
+      unsigned long centralTime = localState.getLastShakeTime();
+      Serial.println("Well the shakes were detected even if the timing wasn't enough.");
+      unsigned long diff = (centralTime > peripheralShakenTimeStamp) ? centralTime - peripheralShakenTimeStamp : peripheralShakenTimeStamp - centralTime;
+      // Serial.println("The peripheral was shaken 2.0 so I'm going to send the question to it: ");
+      if(diff <= SYNC_WINDOW){
+        Serial.print("Synchronized shake! Difference: ");
+        Serial.println(diff);
+        Question q = getQuestionFromJSON(questionId);
+
+        if (bleObj.bleConnected()) {
+          uint8_t packet[] = {
+            (uint8_t)MessageType::NEXT_QUESTION,
+            (uint8_t)questionId
+          };
+
+          if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
+              Serial.println("Central message sent!");
+              displayQuestion(q.option_a, q.option_b);
+              ++questionId;
+              localState.setShake(false, millis());
+              peripheralShaken = false;
+              // peripheralShake = false;
+          }
         }
+      }
+      else if (diff > SYNC_WINDOW) {
+
+        Serial.println("Shakes were not synchronized");
+
+        localState.setShake(false, millis());
+        peripheralShaken = false;
       }
 
     }
+
+    
     #endif
 
   // #if IS_CENTRAL

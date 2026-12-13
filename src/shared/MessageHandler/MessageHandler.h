@@ -13,7 +13,8 @@ enum class MessageType : uint8_t{
     NEXT_QUESTION = 6
 };
 
-static unsigned long peripheralShakenTimeStamp;
+extern unsigned long peripheralShakenTimeStamp;
+extern bool peripheralShaken;
 
 void onReceive(const uint8_t* data, int length);
 

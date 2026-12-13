@@ -2,6 +2,8 @@
 #include "../Settings.h"
 
 // peripheralShake = false;
+unsigned long peripheralShakenTimeStamp = 0;
+bool peripheralShaken = false;
 
 void onReceive(const uint8_t* data, int length) {
     MessageType type = (MessageType)data[0];
@@ -9,7 +11,7 @@ void onReceive(const uint8_t* data, int length) {
     switch(type){
         case MessageType::SHAKE:
             Serial.println("Received: Peripheral Shook!");
-            // peripheralShake = true;
+            peripheralShaken = true;
             peripheralShakenTimeStamp = millis();
 
             break;
