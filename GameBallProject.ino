@@ -17,10 +17,13 @@
 #elif IS_CENTRAL // central
   #include "./src/central/CentralBLE.h"
   #include "./src/central/Game.h"
+  #include "./src/central/CentralFunctions.h"
   CentralBLE bleObj;
   Game GameState; 
 
 #endif
+
+
 
 void setup() {
   Serial.begin(115200);
@@ -70,6 +73,8 @@ bool bleSend(const String& s) {
 static unsigned long timeLapse = 0;
 int questionId = 1;
 
+// template <typename Func>
+
 void loop() {
   bleObj.bleUpdate();
 
@@ -97,75 +102,84 @@ void loop() {
 
   }
   #if IS_CENTRAL
-    const unsigned long SYNC_WINDOW = 1000;
-    static unsigned long lastDebug = 0;
 
-    if (millis() - lastDebug >= 500) {
-        lastDebug = millis();
-
-        Serial.print("Central shake: ");
-        Serial.print(localState.isShakeDetected());
-
-        Serial.print(" | Peripheral shake: ");
-        Serial.print(bleObj.peripheralShaken);
-
-        Serial.print(" | Central timestamp: ");
-        Serial.print(localState.getLastShakeTime());
-
-        Serial.print(" | Peripheral timestamp: ");
-        Serial.println(bleObj.peripheralShakenTimeStamp);
-    }
-
-    if(localState.isShakeDetected() && bleObj.peripheralShaken){
-      unsigned long centralTime = localState.getLastShakeTime();
-      Serial.println("Well the shakes were detected even if the timing wasn't enough.");
-      unsigned long diff = (centralTime > bleObj.peripheralShakenTimeStamp) ? centralTime - bleObj.peripheralShakenTimeStamp : bleObj.peripheralShakenTimeStamp - centralTime;
-
-      if(diff <= SYNC_WINDOW){
-        Serial.print("Synchronized shake! Difference: ");
-        Serial.println(diff);
-        if(GameState.numberQuestionsAsked < QUESTIONS_PER_ROUND){
-          Question q = getQuestionFromJSON(questionId);
-
-          if (bleObj.bleConnected()) {
-            uint8_t packet[] = {
-              (uint8_t)MessageType::NEXT_QUESTION,
-              (uint8_t)questionId
-            };
-
-            if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
-                Serial.println("Central message sent!");
-                displayQuestion(q.option_a, q.option_b);
-                ++questionId;
-                GameState.numberQuestionsAsked += 1;
-                localState.setShake(false, millis());
-                bleObj.peripheralShaken = false;
-            }
-          }
-        }
-        else if(GameState.numberQuestionsAsked >= QUESTIONS_PER_ROUND){
-          localState.roundComplete = true;
-          Serial.println("The round is over");
-          if (bleObj.bleConnected()) {
-            uint8_t packet[] = {
-              (uint8_t)MessageType::REVEAL_ROUND_RESULT
-            };
-
-            if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
-                Serial.println("Central message sent!");
-                displayMessage("The Round is Over");
-            }
-          }
+    debugShakeSync();
+    // bool validShakeSync = validateShakeSync();
+    if(validateShakeSync()){
+      if(validateRound()){
+        // if(GameState.numberQuestionsAsked < QUESTIONS_PER_ROUND){
+        Question q = getQuestionFromJSON(questionId);
+        bool sent = sendPacket({
+          static_cast<std::uint8_t>(MessageType::NEXT_QUESTION),
+          static_cast<std::uint8_t>(questionId)
+        },
+        []() {
+          Serial.println("Central message sent!");
+          GameState.numberQuestionsAsked += 1;
           localState.setShake(false, millis());
           bleObj.peripheralShaken = false;
         }
+        );
+        if(sent){
+          displayQuestion(q.option_a, q.option_b);
+          ++questionId;
+        }
+        // }
       }
-      else if (diff > SYNC_WINDOW) {
-        Serial.println("Shakes were not synchronized");
-        localState.setShake(false, millis());
-        bleObj.peripheralShaken = false;
+      else{
+        
       }
     }
+    // if(localState.isShakeDetected() && bleObj.peripheralShaken){
+    //   unsigned long centralTime = localState.getLastShakeTime();
+    //   Serial.println("Well the shakes were detected even if the timing wasn't enough.");
+    //   unsigned long diff = (centralTime > bleObj.peripheralShakenTimeStamp) ? centralTime - bleObj.peripheralShakenTimeStamp : bleObj.peripheralShakenTimeStamp - centralTime;
+
+    //   if(diff <= SYNC_WINDOW){
+    //     Serial.print("Synchronized shake! Difference: ");
+    //     Serial.println(diff);
+    //     if(GameState.numberQuestionsAsked < QUESTIONS_PER_ROUND){
+    //       Question q = getQuestionFromJSON(questionId);
+
+    //       if (bleObj.bleConnected()) {
+    //         uint8_t packet[] = {
+    //           (uint8_t)MessageType::NEXT_QUESTION,
+    //           (uint8_t)questionId
+    //         };
+
+    //         if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
+    //             Serial.println("Central message sent!");
+    //             displayQuestion(q.option_a, q.option_b);
+    //             ++questionId;
+    //             GameState.numberQuestionsAsked += 1;
+    //             localState.setShake(false, millis());
+    //             bleObj.peripheralShaken = false;
+    //         }
+    //       }
+    //     }
+    //     else if(GameState.numberQuestionsAsked >= QUESTIONS_PER_ROUND){
+    //       localState.roundComplete = true;
+    //       Serial.println("The round is over");
+    //       if (bleObj.bleConnected()) {
+    //         uint8_t packet[] = {
+    //           (uint8_t)MessageType::REVEAL_ROUND_RESULT
+    //         };
+
+    //         if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
+    //             Serial.println("Central message sent!");
+    //             displayMessage("The Round is Over");
+    //         }
+    //       }
+    //       localState.setShake(false, millis());
+    //       bleObj.peripheralShaken = false;
+    //     }
+    //   }
+    //   else if (diff > SYNC_WINDOW) {
+    //     Serial.println("Shakes were not synchronized");
+    //     localState.setShake(false, millis());
+    //     bleObj.peripheralShaken = false;
+    //   }
+    // }
   #endif
 
   #if !IS_CENTRAL
@@ -195,11 +209,6 @@ void loop() {
   /* Code for LocalState round update test */
   // localState.startNewRound(localState.getRoundId() + 1);
   // int count = localState.getRoundId();
-
-  
-  // /* Code for display Test */
-  // displayQuestion(array[count%3]);
-  // delay(1000);
 
 
   // /* Code for Buttons Test */
