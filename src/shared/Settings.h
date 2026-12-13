@@ -23,7 +23,7 @@ enum class MessageType: uint8_t{
     REVEAL_ANSWER = 3,
     REVEAL_ROUND_RESULT = 4,
     NEXT_ROUND = 5,
-    NEXT_QUESTION = 6
+    NEXT_QUESTION = 6,
 };
 
 const int BUTTON_PINS[3] = { 32, 4, 33 };

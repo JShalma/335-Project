@@ -1,5 +1,6 @@
 #include "BLEPeripheral.h"
 #include "../shared/Settings.h"
+#include "../shared/State/LocalState.h"
 
 BLEService gameService(U(1));
 
@@ -40,6 +41,10 @@ void onCommandReceived(
             Serial.println(answer);
             PeripheralBLE::questionReceived = answer;
             break;
+        }
+        case MessageType::REVEAL_ROUND_RESULT:{
+            Serial.print("The round is over.");
+            localState.roundComplete = true;
         }
     }
 }

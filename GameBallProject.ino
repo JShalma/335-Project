@@ -144,7 +144,18 @@ void loop() {
           }
         }
         else if(GameState.numberQuestionsAsked >= QUESTIONS_PER_ROUND){
+          localState.roundComplete = true;
           Serial.println("The round is over");
+          if (bleObj.bleConnected()) {
+            uint8_t packet[] = {
+              (uint8_t)MessageType::REVEAL_ROUND_RESULT
+            };
+
+            if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
+                Serial.println("Central message sent!");
+                displayMessage("The Round is Over");
+            }
+          }
           localState.setShake(false, millis());
           bleObj.peripheralShaken = false;
         }
@@ -162,6 +173,9 @@ void loop() {
       Question q = getQuestionFromJSON(bleObj.questionReceived);
       displayQuestion(q.option_a, q.option_b);
       bleObj.questionReceived = 0;
+    }
+    else if(localState.roundComplete){
+      displayMessage("The Round is Over");
     }
   #endif
 
