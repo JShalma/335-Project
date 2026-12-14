@@ -133,7 +133,6 @@ void loop() {
       else{
         bool sent = sendPacket({
           (uint8_t)MessageType::REVEAL_ROUND_RESULT
-
         },
         []() {
           Serial.println("Central message sent!");
@@ -199,6 +198,7 @@ void loop() {
   #if !IS_CENTRAL
     if(bleObj.questionReceived != 0){
       Question q = getQuestionFromJSON(bleObj.questionReceived);
+      // let options
       displayQuestion(q.option_a, q.option_b);
       bleObj.questionReceived = 0;
     }
@@ -229,6 +229,7 @@ void loop() {
   optionBtns.update();
   for(int i = 0; i < 2; i++){
     if(optionBtns.isPressed(i)){
+      int selection = optionBtns.getSelection();
       Serial.print("BUTTON ");
       Serial.print(BUTTON_PINS[i]);
       Serial.println(" is Pressed!!");

@@ -38,10 +38,26 @@ void Buttons::update() {
     }
 }
 
+void Buttons::updateSelection(int btn){
+    if(btn === BUTTON_UP){
+        if (selection === 0) return;
+        selection -= 1;
+    }
+    else if(btn === BUTTON_DOWN){
+        selection += 1;
+    }
+}
+
+int Buttons::getSelection(){
+    return selection;
+}
+
 bool Buttons::isPressed(int btn) {
     if (btn < 0 || btn >= COUNT) {
         return false;
     }
-
+    if(states[btn].pressed){
+        updateSelection(btn);
+    }
     return states[btn].pressed;
 }

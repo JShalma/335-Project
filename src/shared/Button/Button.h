@@ -18,11 +18,14 @@ struct ButtonState {
 class Buttons {
 private:
     ButtonState states[COUNT];
+    void updateSelection(int btn);
+    int selection = 0;
 
 public:
     void initializeButtons();
     void update();
     bool isPressed(int btn);
+    int getSelection();
 };
 
 extern Buttons optionBtns;

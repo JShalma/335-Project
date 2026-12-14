@@ -11,10 +11,8 @@
 #include <stdint.h>
 
 enum ButtonType {
-  BUTTON_UP,
-  BUTTON_DOWN,
-  BUTTON_LEFT,
-  BUTTON_RIGHT
+  BUTTON_UP = 11,
+  BUTTON_DOWN = 12,
 };
 
 enum class MessageType: uint8_t{
