@@ -2,34 +2,46 @@
 
 Buttons optionBtns;
 
-void Buttons::initializeButtons(){
-    for(int pin = 0; pin < COUNT; pin++){
+void Buttons::initializeButtons() {
+    for (int pin = 0; pin < COUNT; pin++) {
         pinMode(BUTTON_PINS[pin], INPUT_PULLUP);
-        states[pin].currentState = false;
-        states[pin].lastReading = false;
-        states[pin].previousState = false;
+
+        states[pin].currentState = true;
+        states[pin].lastReading = true;
+        states[pin].previousState = true;
+        states[pin].pressed = false;
         states[pin].lastChangeTime = millis();
-    };
+    }
 }
 
 void Buttons::update() {
     for (int i = 0; i < COUNT; i++) {
-        bool reading = digitalRead(BUTTON_PINS[i]) == LOW;
+
+        bool reading = digitalRead(BUTTON_PINS[i]);
+        states[i].pressed = false;
 
         if (reading != states[i].lastReading) {
             states[i].lastChangeTime = millis();
             states[i].lastReading = reading;
         }
 
-        states[i].previousState = states[i].currentState; // previousState doesn't follow the volatile lastReading, but determines the established last stable state.
-
         if (millis() - states[i].lastChangeTime >= DEBOUNCE_DELAY) {
-            states[i].currentState = reading;
-        }
+            if (reading != states[i].currentState) {
+                states[i].previousState = states[i].currentState;
+                states[i].currentState = reading;
 
+                if (!states[i].currentState) {
+                    states[i].pressed = true;
+                }
+            }
+        }
     }
 }
 
-bool Buttons::isPressed(int btn){
-    return states[btn].currentState && !states[btn].previousState;
+bool Buttons::isPressed(int btn) {
+    if (btn < 0 || btn >= COUNT) {
+        return false;
+    }
+
+    return states[btn].pressed;
 }

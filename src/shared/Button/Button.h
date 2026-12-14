@@ -1,27 +1,28 @@
 #ifndef BUTTON_H
 #define BUTTON_H
 
-#include "../Settings.h"
 #include <Arduino.h>
+#include "../Settings.h"
 
-const int COUNT = sizeof(BUTTON_PINS)/sizeof(BUTTON_PINS[0]);
+#define COUNT 2
+#define DEBOUNCE_DELAY 50
 
-class Buttons{
-public:
-  void initializeButtons();
-  bool isPressed(int btn);
-  void update();
+struct ButtonState {
+    bool currentState;
+    bool lastReading;
+    bool previousState;
+    bool pressed;
+    unsigned long lastChangeTime;
+};
 
+class Buttons {
 private:
-  // const int pins[COUNT] = BUTTON_PINS;
-  const unsigned long DEBOUNCE_DELAY = 50;
-  struct ButtonState {
-    bool currentState = false;
-    bool lastReading = false;
-    bool previousState = false;
-    unsigned long lastChangeTime = 0;
-  };
-  ButtonState states[COUNT];
+    ButtonState states[COUNT];
+
+public:
+    void initializeButtons();
+    void update();
+    bool isPressed(int btn);
 };
 
 extern Buttons optionBtns;

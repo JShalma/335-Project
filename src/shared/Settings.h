@@ -26,9 +26,9 @@ enum class MessageType: uint8_t{
     NEXT_QUESTION = 6,
 };
 
-const int BUTTON_PINS[3] = { 32, 4, 33 };
+const int BUTTON_PINS[2] = { 11, 12 }; // 11 - left, 12 = right
 
-const int BUZZER_PIN = 13;
+const int BUZZER_PIN = 8;
 
 const int QUESTIONS_PER_ROUND = 3;
 

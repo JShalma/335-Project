@@ -40,7 +40,11 @@ void setup() {
     Serial.println("Display initialized");
 
   pinMode(LED_BUILTIN, OUTPUT);
-  // optionBtns.initializeButtons();
+  pinMode(9, OUTPUT);
+  pinMode(10, OUTPUT);
+  digitalWrite(9, LOW);
+  digitalWrite(10, LOW);
+  optionBtns.initializeButtons();
   // Serial.println(localState.playerId);
     Serial.println("Starting BLE...");
 
@@ -221,18 +225,30 @@ void loop() {
   // int count = localState.getRoundId();
 
 
-  // /* Code for Buttons Test */
-  // optionBtns.update();
-  // for(int i = 0; i < 3; i++){
-  //   if(optionBtns.isPressed(i)){
-  //     Serial.print("BUTTON ");
-  //     Serial.print(BUTTON_PINS[i]);
-  //     Serial.println(" is Pressed!!");
-  //   };
-  // }
+  /* Code for Buttons Test */
+  optionBtns.update();
+  for(int i = 0; i < 2; i++){
+    if(optionBtns.isPressed(i)){
+      Serial.print("BUTTON ");
+      Serial.print(BUTTON_PINS[i]);
+      Serial.println(" is Pressed!!");
+    };
+  }  
 
   // /* Code for Buzzer Test */
-  // onBuzzer(256);
+
+  // int buzzerValues[] = {256, 512, 1024, 2048, 3072, 4096};
+  // for (int i = 0; i < 7; i++) {
+  //   if (i == 6) {
+  //     offBuzzer(); 
+  //   }
+  //   else {
+  //     onBuzzer(buzzerValues[i]);
+  //   }
+  //   Serial.print("Setting buzzer to sound");
+  //   Serial.println(i);
+  //   delay(600);
+  // }
+    
   // delay(2000);
-  // offBuzzer();
 }

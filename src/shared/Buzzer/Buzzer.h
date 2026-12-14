@@ -3,7 +3,7 @@
 
 #include "../Settings.h"
 
-void onBuzzer(int frequency) { tone(BUZZER_PIN, 1000); };
+void onBuzzer(int frequency) { tone(BUZZER_PIN, frequency); };
 void offBuzzer() { noTone(BUZZER_PIN); };
 
 #endif
