@@ -22,8 +22,8 @@ Question getQuestionFromJSON(int id){
   // const char* fullQuestion = entry["full_question"] | "Missing question";
   std::string optionA     = entry["option_a"]      | "Missing A";
   std::string optionB     = entry["option_b"]      | "Missing B";
-
+  // std::string options  = { optionA, optionB}
   Serial.print("A: "); Serial.println(optionA.c_str());
   Serial.print("B: "); Serial.println(optionB.c_str());
-  return {id, optionA, optionB};
+  return {id, {optionA, optionB} };
 }

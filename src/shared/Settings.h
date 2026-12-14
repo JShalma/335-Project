@@ -6,9 +6,10 @@
 
 // #define LED_BUILTIN 2
 
-#define IS_CENTRAL 1 // 0 = false, 1 = true
+#define IS_CENTRAL 0 // 0 = false, 1 = true
 
 #include <stdint.h>
+#include <string>
 
 enum ButtonType {
   BUTTON_UP = 11,
@@ -22,6 +23,13 @@ enum class MessageType: uint8_t{
     REVEAL_ROUND_RESULT = 4,
     NEXT_ROUND = 5,
     NEXT_QUESTION = 6,
+};
+
+struct Question {
+  int id;
+  // std::string option_a;
+  // std::string option_b;
+  std::string options[2];
 };
 
 const int BUTTON_PINS[2] = { 11, 12 }; // 11 - left, 12 = right

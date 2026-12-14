@@ -4,7 +4,7 @@
 
   bool beginDisplay();
   void displayMessage(const char* message);
-  void displayQuestion(const std::string& optionA, const std::string& optionB);
+  void displayQuestion(const std::string (&options)[2]);
   void displayClear();
 
 #endif

@@ -2,6 +2,7 @@
 #define LOCALSTATE_H
 
 #include <stdint.h>
+#include "../Settings.h"
 
 class DeviceState {
 public:
@@ -11,6 +12,7 @@ public:
   bool bleConnected = false;
   
   bool roundComplete = false;
+  Question currentQuestion;
   
   void setShake(bool isShaken, unsigned long timestamp);
   bool isShakeDetected() const { return shakeDetected; }

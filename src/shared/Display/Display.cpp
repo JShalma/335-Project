@@ -15,17 +15,17 @@ bool beginDisplay(){
   return true;
 }
 
-// void displayQuestion(const char* optionA, const char* optionB){
-void displayQuestion(const std::string& optionA, const std::string& optionB){
+
+void displayQuestion(const std::string (&options)[2]){
     std::string message = "Would you rather?";
-    std::string option_a = "A) " + std::string(optionA);
-    std::string option_b = "B) " + std::string(optionB);
+    std::string option_a = "A) " + std::string(options[0]);
+    std::string option_b = "B) " + std::string(options[1]);
 
     oled.clearDisplay();
 
     oled.setTextSize(1);
     oled.setTextWrap(true);
-    oled.setTextColor(SSD1306_WHITE);
+    oled.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
     oled.setCursor(0, 0);
 
     oled.println(message.c_str());

@@ -112,7 +112,8 @@ void loop() {
     if(validateShakeSync()){
       if(validateRound()){
         // if(GameState.numberQuestionsAsked < QUESTIONS_PER_ROUND){
-        Question q = getQuestionFromJSON(questionId);
+        // Question q = getQuestionFromJSON(questionId);
+        localState.currentQuestion = getQuestionFromJSON(questionId);
         bool sent = sendPacket({
           static_cast<std::uint8_t>(MessageType::NEXT_QUESTION),
           static_cast<std::uint8_t>(questionId)
@@ -125,7 +126,7 @@ void loop() {
         }
         );
         if(sent){
-          displayQuestion(q.option_a, q.option_b);
+          displayQuestion(localState.currentQuestion.options);
           ++questionId;
         }
         // }
@@ -197,9 +198,11 @@ void loop() {
 
   #if !IS_CENTRAL
     if(bleObj.questionReceived != 0){
-      Question q = getQuestionFromJSON(bleObj.questionReceived);
+      localState.currentQuestion = getQuestionFromJSON(bleObj.questionReceived);
       // let options
-      displayQuestion(q.option_a, q.option_b);
+      
+      displayQuestion(localState.currentQuestion.options);
+      // displayQuestion(q.options[0], q.option_b);
       bleObj.questionReceived = 0;
     }
     else if(localState.roundComplete){
