@@ -126,7 +126,7 @@ void loop() {
         }
         );
         if(sent){
-          displayQuestion(localState.currentQuestion.options);
+          displayQuestion(localState.currentQuestion.options, 0);
           ++questionId;
         }
         // }
@@ -201,7 +201,7 @@ void loop() {
       localState.currentQuestion = getQuestionFromJSON(bleObj.questionReceived);
       // let options
       
-      displayQuestion(localState.currentQuestion.options);
+      displayQuestion(localState.currentQuestion.options, 0);
       // displayQuestion(q.options[0], q.option_b);
       bleObj.questionReceived = 0;
     }
@@ -233,6 +233,9 @@ void loop() {
   for(int i = 0; i < 2; i++){
     if(optionBtns.isPressed(i)){
       int selection = optionBtns.getSelection();
+      Serial.print("Selection:");
+      Serial.println(selection);
+      displayQuestion(localState.currentQuestion.options, selection);
       Serial.print("BUTTON ");
       Serial.print(BUTTON_PINS[i]);
       Serial.println(" is Pressed!!");

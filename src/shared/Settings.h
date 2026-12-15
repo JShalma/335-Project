@@ -12,8 +12,8 @@
 #include <string>
 
 enum ButtonType {
-  BUTTON_UP = 11,
-  BUTTON_DOWN = 12,
+  BUTTON_UP,
+  BUTTON_DOWN,
 };
 
 enum class MessageType: uint8_t{

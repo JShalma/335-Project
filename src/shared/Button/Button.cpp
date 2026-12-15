@@ -5,7 +5,6 @@ Buttons optionBtns;
 void Buttons::initializeButtons() {
     for (int pin = 0; pin < COUNT; pin++) {
         pinMode(BUTTON_PINS[pin], INPUT_PULLUP);
-
         states[pin].currentState = true;
         states[pin].lastReading = true;
         states[pin].previousState = true;
@@ -39,12 +38,17 @@ void Buttons::update() {
 }
 
 void Buttons::updateSelection(int btn){
+    // btn = 0, 1
+    Serial.print("This is btn:");
+    Serial.println(btn);
     if(btn == BUTTON_UP){
         if (selection == 0) return;
         selection -= 1;
+        Serial.println("Moving up!");
     }
     else if(btn == BUTTON_DOWN){
         selection += 1;
+        Serial.println("Moving down!");
     }
 }
 
@@ -57,6 +61,7 @@ bool Buttons::isPressed(int btn) {
         return false;
     }
     if(states[btn].pressed){
+        Serial.println("The button was pressed, so updateSelection should be called");
         updateSelection(btn);
     }
     return states[btn].pressed;

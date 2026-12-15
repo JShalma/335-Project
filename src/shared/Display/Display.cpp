@@ -1,3 +1,4 @@
+#include <string>
 #include "Display.h"
 
 #include <Adafruit_GFX.h>
@@ -16,24 +17,38 @@ bool beginDisplay(){
 }
 
 
-void displayQuestion(const std::string (&options)[2]){
+void displayQuestion(const std::string (&options)[2], int selected){
     std::string message = "Would you rather?";
-    std::string option_a = "A) " + std::string(options[0]);
-    std::string option_b = "B) " + std::string(options[1]);
+
+    std::string questionIdentifiers[] = {"A)", "B)"};
+    // std::string option_a = "A) " + std::string(options[0]);
 
     oled.clearDisplay();
 
     oled.setTextSize(1);
     oled.setTextWrap(true);
-    oled.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+    oled.setTextColor(SSD1306_WHITE);
     oled.setCursor(0, 0);
 
     oled.println(message.c_str());
-    oled.println(option_a.c_str());
-    oled.println(option_b.c_str());
+    for(int i = 0; i < 2; i++){
+      
+      std::string option = questionIdentifiers[i] + std::string(options[i]);
+      if(i == selected){
+        oled.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+      }
+      oled.println(option.c_str());
+      oled.setTextColor(SSD1306_WHITE);
+
+    }
+    // oled.println(option_b.c_str());
 
     oled.display(); 
 }
+
+// void updateOptions(int ){
+
+// }
 
 void displayMessage(const char* message){
   oled.clearDisplay();
