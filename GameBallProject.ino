@@ -6,6 +6,7 @@
 #include "src/shared/Buzzer/Buzzer.h"
 #include "src/shared/Question/Question.h"
 #include "src/shared/Settings.h"
+#include "src/shared/State/GameTypes.h"
 
 #define SHAKE_G 3.0 // accel magnitude (g) that counts as a shake
 #define IMU_MS 50
@@ -37,7 +38,7 @@ void setup()
 
   localState.displayReady = beginDisplay();
   Serial.println("Display initialized");
-  displayMessage("Welcome! Shake to begin a game of 'Would You Rather?'");
+  // displayMessage("Welcome! Shake to begin a game of 'Would You Rather?'");
 
   pinMode(LED_BUILTIN, OUTPUT);
   pinMode(9, OUTPUT);
@@ -48,6 +49,7 @@ void setup()
   // Serial.println(localState.playerId);
   Serial.println("Starting BLE...");
 
+  displayMessage("Trying to establish connection to other Torb(TM)...");
   bleObj.bleSetup();
   Serial.println("BLE setup finished!");
 
@@ -80,195 +82,255 @@ bool bleSend(const String &s)
 }
 
 static unsigned long timeLapse = 0;
-int questionId = 1;
+int questionId = 0;
 
-// template <typename Func>
+static GamePhase PHASE = LOBBY;
+static unsigned long phaseStart = 0;
+static bool wasConnected = false;
+
+void resetToLobby()
+{
+  localState.resetGame();
+  optionBtns.resetSelection();
+#if IS_CENTRAL
+  GameState.numberQuestionsAsked = 0;
+  bleObj.peripheralShaken = false;
+#endif
+  wasConnected = false; // makes the lobby draw the welcome message again
+  PHASE = LOBBY;
+  phaseStart = millis();
+}
+
+void startQuestion(int id)
+{
+  questionId = id;
+  localState.currentQuestion = getQuestionFromJSON(id);
+  localState.resetAnswers();
+  optionBtns.resetSelection();
+  displayQuestion(localState.currentQuestion.options, 0);
+  PHASE = ANSWER_OWN;
+  phaseStart = millis();
+}
+
+void showGameOver()
+{
+  int myScore = localState.myStats.correctGuesses;
+  int otherScore = localState.otherStats.correctGuesses;
+
+  displayGameOver(myScore, otherScore);
+  playMusic(myScore >= otherScore ? BuzzerMusic::WIN : BuzzerMusic::LOSE); // a tie plays WIN on both
+  PHASE = GAME_OVER;
+  phaseStart = millis();
+}
+
+#if IS_CENTRAL
+void sendNextQuestion()
+{
+  if (GameState.numberQuestionsAsked == 0)
+    GameState.shuffleQuestions();
+
+  int nextId = GameState.nextQuestionId();
+  bool sent = sendPacket({static_cast<std::uint8_t>(MessageType::NEXT_QUESTION),
+                          static_cast<std::uint8_t>(nextId)},
+                         []()
+                         {
+                           GameState.numberQuestionsAsked++;
+                           localState.setShake(false, millis());
+                           bleObj.peripheralShaken = false;
+                         });
+  if (sent)
+  {
+    startQuestion(nextId);
+  }
+}
+#endif
 
 void loop()
 {
   bleObj.bleUpdate();
+  optionBtns.update();
+  updateBuzzer();
 
-  static unsigned long lastShakeSent = 0;
-  bool shake = isShakeDetected(IMU_MS, SHAKE_G);
-
-  if (shake && millis() - lastShakeSent >= 750)
+  static unsigned long lastShakeTime = 0;
+  bool shook = isShakeDetected(IMU_MS, SHAKE_G) && millis() - lastShakeTime >= 750;
+  if (shook)
   {
-    lastShakeSent = millis();
-    localState.setShake(shake, lastShakeSent);
+    lastShakeTime = millis();
+    Serial.println("Shake detected!");
+    localState.setShake(true, lastShakeTime);
+    if (!isMusicPlaying() && millis() - phaseStart >= 1500)
+      playMusic(BuzzerMusic::SHAKE);
+  }
 
-    Serial.println("SHAKE DETECTED!");
+  switch (PHASE)
+  {
+  case LOBBY:
+  {
+    bool connected = bleObj.bleConnected();
 
-#if !IS_CENTRAL
-    uint8_t packet[] = {
-        (uint8_t)MessageType::SHAKE};
-
-    if (bleSend(packet, sizeof(packet)))
+    if (connected && !wasConnected)
     {
-      Serial.println("Shake message sent!");
+      displayMessage("Welcome! Shake to begin a game of 'Would You Rather?'");
+      playMusic(BuzzerMusic::STARTUP);
+    }
+    if (!connected && wasConnected)
+      displayMessage("Trying to establish connection to other Torb(TM)...");
+
+    wasConnected = connected;
+
+    if (!connected)
+      break;
+
+#if IS_CENTRAL
+    if (millis() - phaseStart >= 1500 && validateShakeSync())
+    {
+      sendNextQuestion();
+    }
+#else
+    if (shook && millis() - phaseStart >= 1500)
+    {
+      uint8_t packet[] = {(uint8_t)MessageType::SHAKE};
+      if (!bleSend(packet, sizeof(packet)))
+        Serial.println("Could not send shake message!");
+    }
+
+    if (bleObj.questionReceived != 0)
+    {
+      int id = bleObj.questionReceived;
+      bleObj.questionReceived = 0;
+      startQuestion(id);
+    }
+#endif
+    break;
+  }
+  case ANSWER_OWN:
+    for (int i = 0; i < 2; i++)
+    {
+      if (optionBtns.isPressed(i))
+      {
+        int selection = optionBtns.getSelection(2); // 2 is the number of options
+        displayQuestion(localState.currentQuestion.options, selection);
+      };
+    }
+    if (shook && millis() - phaseStart >= 1500)
+    {
+      int selection = optionBtns.getSelection(2);
+      uint8_t packet[] = {(uint8_t)MessageType::ANSWER_SUBMIT,
+                          (uint8_t)selection};
+      if (bleSend(packet, sizeof(packet)))
+      {
+        localState.recordAnswer(selection);
+        optionBtns.resetSelection();
+        PHASE = GUESS_OTHER;
+        displayMessage("Now guess what the other player answered! Press any button to continue.");
+        phaseStart = millis();
+      }
+      else
+      {
+        Serial.println("Could not send answer message!");
+      }
+    }
+    break;
+  case GUESS_OTHER:
+  {
+    static bool optionsShown = false;
+    for (int i = 0; i < 2; i++)
+    {
+      if (optionBtns.isPressed(i))
+      {
+        if (!optionsShown)
+        {
+          optionsShown = true;
+          optionBtns.resetSelection(); // first press only opens the options
+        }
+        int selection = optionBtns.getSelection(2);
+        displayQuestion(localState.currentQuestion.options, selection, "What did they pick?");
+      }
+    }
+    if (optionsShown && shook && millis() - phaseStart >= 1500)
+    {
+      int selection = optionBtns.getSelection(2);
+      uint8_t packet[] = {(uint8_t)MessageType::GUESS_SUBMIT,
+                          (uint8_t)selection};
+      if (bleSend(packet, sizeof(packet)))
+      {
+        localState.recordGuess(selection);
+        optionBtns.resetSelection();
+        optionsShown = false;
+        PHASE = WAIT_PEER;
+        displayMessage("Waiting for the other player...");
+        phaseStart = millis();
+      }
+      else
+      {
+        Serial.println("Could not send guess message!");
+      }
+    }
+    break;
+  }
+  case WAIT_PEER:
+    if (localState.otherPlayerDone())
+    {
+      localState.updateStats();
+      displayMessage(localState.isGuessCorrect() ? "Your guess was correct!"
+                                                 : "Your guess was incorrect!");
+      playMusic(localState.isGuessCorrect() ? BuzzerMusic::CORRECT_ANSWER
+                                            : BuzzerMusic::INCORRECT_ANSWER);
+      PHASE = SHOW_RESULT;
+      phaseStart = millis();
+    }
+    break;
+  case SHOW_RESULT:
+    if (millis() - phaseStart < 2000)
+      break;
+
+#if IS_CENTRAL
+    if (validateRound())
+    {
+      sendNextQuestion();
     }
     else
     {
-      Serial.println("Could not send shake message!");
+      uint8_t packet[] = {(uint8_t)MessageType::REVEAL_ROUND_RESULT};
+      if (bleSend(packet, sizeof(packet)))
+        showGameOver();
     }
-
-#endif
-  }
-#if IS_CENTRAL
-
-
-    debugShakeSync();
-    // bool validShakeSync = validateShakeSync();
-    if(validateShakeSync()){
-      if(validateRound()){
-        // if(GameState.numberQuestionsAsked < QUESTIONS_PER_ROUND){
-        // Question q = getQuestionFromJSON(questionId);
-        localState.currentQuestion = getQuestionFromJSON(questionId);
-        bool sent = sendPacket({
-          static_cast<std::uint8_t>(MessageType::NEXT_QUESTION),
-          static_cast<std::uint8_t>(questionId)
-        },
-        []() {
-          Serial.println("Central message sent!");
-          GameState.numberQuestionsAsked += 1;
-          localState.setShake(false, millis());
-          bleObj.peripheralShaken = false;
-        }
-        );
-        if(sent){
-          displayQuestion(localState.currentQuestion.options, 0);
-          ++questionId;
-        }
-        // }
-      }
-      else{
-        bool sent = sendPacket({
-          (uint8_t)MessageType::REVEAL_ROUND_RESULT
-        },
-        []() {
-          Serial.println("Central message sent!");
-        }
-        );
-        if(sent){
-          displayMessage("The Round is Over");
-        }
-      }
-    }
-  }
-  // if(localState.isShakeDetected() && bleObj.peripheralShaken){
-  //   unsigned long centralTime = localState.getLastShakeTime();
-  //   Serial.println("Well the shakes were detected even if the timing wasn't enough.");
-  //   unsigned long diff = (centralTime > bleObj.peripheralShakenTimeStamp) ? centralTime - bleObj.peripheralShakenTimeStamp : bleObj.peripheralShakenTimeStamp - centralTime;
-
-  //   if(diff <= SYNC_WINDOW){
-  //     Serial.print("Synchronized shake! Difference: ");
-  //     Serial.println(diff);
-  //     if(GameState.numberQuestionsAsked < QUESTIONS_PER_ROUND){
-  //       Question q = getQuestionFromJSON(questionId);
-
-  //       if (bleObj.bleConnected()) {
-  //         uint8_t packet[] = {
-  //           (uint8_t)MessageType::NEXT_QUESTION,
-  //           (uint8_t)questionId
-  //         };
-
-  //         if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
-  //             Serial.println("Central message sent!");
-  //             displayQuestion(q.option_a, q.option_b);
-  //             ++questionId;
-  //             GameState.numberQuestionsAsked += 1;
-  //             localState.setShake(false, millis());
-  //             bleObj.peripheralShaken = false;
-  //         }
-  //       }
-  //     }
-  //     else if(GameState.numberQuestionsAsked >= QUESTIONS_PER_ROUND){
-  //       localState.roundComplete = true;
-  //       Serial.println("The round is over");
-  //       if (bleObj.bleConnected()) {
-  //         uint8_t packet[] = {
-  //           (uint8_t)MessageType::REVEAL_ROUND_RESULT
-  //         };
-
-  //         if (bleObj.bleWriteChunk(packet, sizeof(packet))) {
-  //             Serial.println("Central message sent!");
-  //             displayMessage("The Round is Over");
-  //         }
-  //       }
-  //       localState.setShake(false, millis());
-  //       bleObj.peripheralShaken = false;
-  //     }
-  //   }
-  //   else if (diff > SYNC_WINDOW) {
-  //     Serial.println("Shakes were not synchronized");
-  //     localState.setShake(false, millis());
-  //     bleObj.peripheralShaken = false;
-  //   }
-  // }
-#endif
-
-
-  #if !IS_CENTRAL
-    if(bleObj.questionReceived != 0){
-      localState.currentQuestion = getQuestionFromJSON(bleObj.questionReceived);
-      // let options
-      
-      displayQuestion(localState.currentQuestion.options, 0);
-      // displayQuestion(q.options[0], q.option_b);
+#else
+    if (bleObj.questionReceived != 0)
+    {
+      int id = bleObj.questionReceived;
       bleObj.questionReceived = 0;
+      startQuestion(id);
     }
-    else if(localState.roundComplete){
-      displayMessage("The Round is Over");
+    else if (localState.roundComplete)
+    {
+      showGameOver();
     }
-  #endif
+#endif
+    break;
+  case GAME_OVER:
+  {
+#if IS_CENTRAL
+    if (validateShakeSync())
+    {
+      uint8_t packet[] = {(uint8_t)MessageType::NEXT_ROUND};
+      if (bleSend(packet, sizeof(packet)))
+        resetToLobby();
+    }
+#else
+    if (shook)
+    {
+      uint8_t packet[] = {(uint8_t)MessageType::SHAKE};
+      if (!bleSend(packet, sizeof(packet)))
+        Serial.println("Could not send shake message!");
+    }
 
-
-  // if (millis() - timeLapse >= 60000) {
-  // timeLapse = millis();
-  // uint8_t packet[] = {
-  //   (uint8_t)MessageType::ANSWER_SUBMIT,
-  //   (uint8_t)0
-  // };
-  // if (bleSend(packet, sizeof(packet))) {
-  //   Serial.println("Answer Submitted!");
-  // } else {
-  //   Serial.println("Could not send answer!");
-  // }
-  // }
-
-  /* Code for LocalState round update test */
-  // localState.startNewRound(localState.getRoundId() + 1);
-  // int count = localState.getRoundId();
-
-  /* Code for Buttons Test */
-  optionBtns.update();
-
-  for(int i = 0; i < 2; i++){
-    if(optionBtns.isPressed(i)){
-      int selection = optionBtns.getSelection();
-      Serial.print("Selection:");
-      Serial.println(selection);
-      displayQuestion(localState.currentQuestion.options, selection);
-
-      Serial.print("BUTTON ");
-      Serial.print(BUTTON_PINS[i]);
-      Serial.println(" is Pressed!!");
-    };
+    if (!localState.roundComplete)
+      resetToLobby();
+#endif
+    break;
   }
-
-  // /* Code for Buzzer Test */
-
-  // int buzzerValues[] = {256, 512, 1024, 2048, 3072, 4096};
-  // for (int i = 0; i < 7; i++) {
-  //   if (i == 6) {
-  //     offBuzzer();
-  //   }
-  //   else {
-  //     onBuzzer(buzzerValues[i]);
-  //   }
-  //   Serial.print("Setting buzzer to sound");
-  //   Serial.println(i);
-  //   delay(600);
-  // }
-
-  // delay(2000);
+  default:
+    break;
+  }
 }

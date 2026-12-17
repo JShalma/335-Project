@@ -27,6 +27,18 @@ void onCommandReceived(
     const uint8_t* data = characteristic.value();
     MessageType type = (MessageType)data[0]; 
     switch(type){
+        case MessageType::ANSWER_SUBMIT:{
+            if (characteristic.valueLength() < 2) return;
+            localState.recordOtherAnswer(data[1]);
+            break;
+        }
+        case MessageType::GUESS_SUBMIT:{
+            if (characteristic.valueLength() < 2) return;
+            Serial.print("Received: Central's guess: ");
+            Serial.println(data[1]);
+            localState.recordOtherGuess(data[1]);
+            break;
+        }
         case MessageType::REVEAL_ANSWER:{
             if (characteristic.valueLength() < 2) return;
             uint8_t answer = data[1];
@@ -45,6 +57,12 @@ void onCommandReceived(
         case MessageType::REVEAL_ROUND_RESULT:{
             Serial.print("The round is over.");
             localState.roundComplete = true;
+            break;
+        }
+        case MessageType::NEXT_ROUND:{
+            Serial.println("Received: Back to the lobby.");
+            localState.roundComplete = false;
+            break;
         }
     }
 }

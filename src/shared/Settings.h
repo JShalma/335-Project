@@ -25,21 +25,30 @@ enum class MessageType : uint8_t
   REVEAL_ROUND_RESULT = 4,
   NEXT_ROUND = 5,
   NEXT_QUESTION = 6,
+  GUESS_SUBMIT = 7,
 };
 
-
-struct Question {
+struct Question
+{
   int id;
   // std::string option_a;
   // std::string option_b;
   std::string options[2];
 };
 
-const int BUTTON_PINS[2] = { 11, 12 }; // 11 - left, 12 = right
-
+const int BUTTON_PINS[2] = {11, 12}; // 11 - left, 12 = right
 
 const int BUZZER_PIN = 8;
 
-const int QUESTIONS_PER_ROUND = 3;
+const int QUESTIONS_PER_ROUND = 5;
+const int TOTAL_QUESTIONS = 92; // number of questions in data.h
+
+#if IS_CENTRAL
+#define MY_NAME "RED"
+#define OTHER_NAME "PURPLE"
+#else
+#define MY_NAME "PURPLE"
+#define OTHER_NAME "RED"
+#endif
 
 #endif

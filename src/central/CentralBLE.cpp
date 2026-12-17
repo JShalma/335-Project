@@ -1,5 +1,6 @@
 #include "CentralBLE.h"
 #include "../shared/Settings.h"
+#include "../shared/State/LocalState.h"
 
 BLEDevice peer;
 
@@ -21,6 +22,14 @@ void CentralBLE::onReceive(const uint8_t* data, int length) {
             uint8_t answer = data[1];
             Serial.println("Received: Peripheral's answer to question");
             Serial.println(answer);
+            localState.recordOtherAnswer(answer);
+            break;
+        }
+        case MessageType::GUESS_SUBMIT: {
+            if(length < 2) return;
+            Serial.println("Received: Peripheral's guess");
+            Serial.println(data[1]);
+            localState.recordOtherGuess(data[1]);
             break;
         }
         default:

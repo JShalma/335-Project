@@ -7,7 +7,8 @@
 #define COUNT 2
 #define DEBOUNCE_DELAY 50
 
-struct ButtonState {
+struct ButtonState
+{
     bool currentState;
     bool lastReading;
     bool previousState;
@@ -15,7 +16,8 @@ struct ButtonState {
     unsigned long lastChangeTime;
 };
 
-class Buttons {
+class Buttons
+{
 private:
     ButtonState states[COUNT];
     void updateSelection(int btn);
@@ -25,7 +27,8 @@ public:
     void initializeButtons();
     void update();
     bool isPressed(int btn);
-    int getSelection();
+    int getSelection(int maxSelection);
+    void resetSelection();
 };
 
 extern Buttons optionBtns;

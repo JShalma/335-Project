@@ -3,26 +3,30 @@
 
 #include <stdint.h>
 
-enum GamePhase {
-  WAITING_FOR_ANSWERS,
-  WAITING_FOR_SHAKES,
-  ROUND_STARTED,
-  REVEAL_ANSWER,
-  REVEAL_ROUND_RESULTS,
-  NEXT_ROUND
-}
+enum GamePhase
+{
+  LOBBY,
+  ANSWER_OWN,
+  GUESS_OTHER,
+  WAIT_PEER,
+  SHOW_RESULT,
+  GAME_OVER
+};
 
-struct PlayerStatistics {
+struct PlayerStatistics
+{
   int correctGuesses;
   int incorrectGuesses;
-}
+};
 
-struct PlayerAnswer {
+struct PlayerAnswer
+{
   char player1Answer[32];
   char player2Answer[32];
-}
+};
 
-struct GameState {
+struct GameState
+{
   GamePhase phase;
   int roundId;
   char question[32];
@@ -35,7 +39,6 @@ struct GameState {
 
   PlayerAnswer playersAnswers;
   PlayerAnswer playersGuesses;
-
-}
+};
 
 #endif

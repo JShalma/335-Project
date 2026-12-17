@@ -4,7 +4,8 @@
 
   bool beginDisplay();
   void displayMessage(const char* message);
-  void displayQuestion(const std::string (&options)[2], int selected);
+  void displayQuestion(const std::string (&options)[2], int selected, const char* title = "Would you rather?");
+  void displayGameOver(int myScore, int otherScore);
   void displayClear();
 
 #endif

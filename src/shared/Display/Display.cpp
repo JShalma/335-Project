@@ -1,5 +1,6 @@
 #include <string>
 #include "Display.h"
+#include "../Settings.h"
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
@@ -22,8 +23,8 @@ bool beginDisplay()
 
 
 
-void displayQuestion(const std::string (&options)[2], int selected){
-    std::string message = "Would you rather?";
+void displayQuestion(const std::string (&options)[2], int selected, const char* title){
+    std::string message = title;
 
     std::string questionIdentifiers[] = {"A)", "B)"};
     // std::string option_a = "A) " + std::string(options[0]);
@@ -68,6 +69,25 @@ void displayMessage(const char *message)
   oled.println(message);
 
   oled.display();
+}
+
+void displayGameOver(int myScore, int otherScore)
+{
+  char result[40];
+  int diff = abs(myScore - otherScore);
+
+  if (diff == 0)
+    snprintf(result, sizeof(result), "It's a tie!");
+  else
+    snprintf(result, sizeof(result), "%s wins\nby %d %s!",
+             myScore > otherScore ? MY_NAME : OTHER_NAME,
+             diff, diff == 1 ? "guess" : "guesses");
+
+  char message[128];
+  snprintf(message, sizeof(message),
+           "Game over!\n%s\n\n%s: %d  %s: %d\n\nShake both Torbs to\nplay again",
+           result, MY_NAME, myScore, OTHER_NAME, otherScore);
+  displayMessage(message);
 }
 
 void clearDisplay()
